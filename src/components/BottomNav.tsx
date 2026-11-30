@@ -4,12 +4,16 @@ import { HomeIcon, ImportIcon, ListIcon, PlusIcon, SettingsIcon } from './Icons'
 
 type Props = { route: Route; onAdd: () => void }
 
+// Categories and Rules live inside Settings, so Settings stays highlighted there
+const SECTION: Partial<Record<Route, Route>> = { categories: 'settings', rules: 'settings' }
+
 function BottomNav({ route, onAdd }: Props) {
+  const section = SECTION[route] ?? route
   const link = (to: Route, label: string, Icon: typeof HomeIcon) => (
     <li>
       <a
         href={to === 'home' ? '#/' : `#/${to}`}
-        aria-current={route === to ? 'page' : undefined}
+        aria-current={section === to ? 'page' : undefined}
         className="flex flex-col items-center gap-0.5 rounded-md py-2 text-[13px] text-pencil outline-none focus-visible:ring-2 focus-visible:ring-ink/40 aria-[current=page]:font-semibold aria-[current=page]:text-ink"
       >
         <Icon />

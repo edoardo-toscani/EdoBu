@@ -5,13 +5,15 @@ import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
 import Sheet from './components/Sheet'
 import TransactionForm from './components/TransactionForm'
-import { loadCategories } from './lib/categories'
+import { fetchCategories, loadCategories } from './lib/categories'
 import { useRoute } from './lib/route'
 import { supabase } from './lib/supabase'
 import type { Category, Transaction } from './lib/types'
 import Login from './Login'
+import Categories from './screens/Categories'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
+import Rules from './screens/Rules'
 import Settings from './screens/Settings'
 import Transactions from './screens/Transactions'
 
@@ -61,6 +63,18 @@ function LoggedIn({ email }: { email: string }) {
     setToast(message)
   }
 
+  // After a category or rule changes: reload categories (names/colours show
+  // everywhere) and bump version so lists reload too.
+  function handleSettingsChanged(message: string) {
+    fetchCategories()
+      .then((fresh) => {
+        setCategories(fresh)
+        setVersion((v) => v + 1)
+        setToast(message)
+      })
+      .catch((e: Error) => setLoadError(e.message))
+  }
+
   if (loadError) {
     return (
       <p role="alert" className="mx-auto max-w-md px-4 py-8 text-margin-red">
@@ -79,6 +93,8 @@ function LoggedIn({ email }: { email: string }) {
         {route === 'transactions' && <Transactions {...screenProps} />}
         {route === 'import' && <ImportScreen />}
         {route === 'settings' && <Settings email={email} />}
+        {route === 'categories' && <Categories categories={categories} onChanged={handleSettingsChanged} />}
+        {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
       </main>
 
       <BottomNav route={route} onAdd={() => setEditing('new')} />

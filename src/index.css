@@ -14,8 +14,15 @@
   --color-graphite: #22262e;
   --color-pencil: #6b7280;
   --color-margin-red: #c8102e;
+}
 
-  /* Category colours: the validated chart palette, slots 1–8 */
+/*
+  Category colours: the validated chart palette, slots 1–8.
+  Plain variables (not in @theme), because the code uses them directly
+  (style="background-color: var(--color-cat-3)") and Tailwind only keeps
+  @theme colours that a class uses.
+*/
+:root {
   --color-cat-1: #257de0;
   --color-cat-2: #f47230;
   --color-cat-3: #00b894;

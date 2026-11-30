@@ -1,4 +1,5 @@
-// Categories: the starting list from PROJECT_BRIEF.md, loading them, and helpers.
+// Categories: the starting list from PROJECT_BRIEF.md, loading/saving them, and helpers.
+import { seedStartingRules } from './rules'
 import { supabase } from './supabase'
 import type { Category, CategoryType, Direction } from './types'
 
@@ -35,7 +36,8 @@ const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
 
 /**
  * Loads my categories. The very first time (no categories yet) it creates the
- * starting list, giving out the 8 chart colours from DESIGN.md in order.
+ * starting list, giving out the 8 chart colours from DESIGN.md in order,
+ * and the starting rules that point at them.
  */
 export async function loadCategories(): Promise<Category[]> {
   const existing = await fetchCategories()
@@ -47,10 +49,12 @@ export async function loadCategories(): Promise<Category[]> {
     .from('categories')
     .upsert(rows, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
   if (error) throw new Error(error.message)
-  return fetchCategories()
+  const created = await fetchCategories()
+  await seedStartingRules(created)
+  return created
 }
 
-async function fetchCategories(): Promise<Category[]> {
+export async function fetchCategories(): Promise<Category[]> {
   const { data, error } = await supabase.from('categories').select('id, name, type, color, icon')
   if (error) throw new Error(error.message)
   return sortCategories(data as Category[])
@@ -65,6 +69,50 @@ function sortCategories(list: Category[]): Category[] {
     return a.name.localeCompare(b.name)
   })
 }
+
+// --- Creating, editing, deleting -------------------------------------------
+
+export type CategoryFields = { name: string; type: CategoryType; color: string }
+
+/** Turns database errors into plain sentences. */
+function explain(error: { code?: string; message: string }, fields: CategoryFields): string {
+  if (error.code === '23505') {
+    return `You already have a ${TYPE_LABELS[fields.type].toLowerCase()} category called "${fields.name}". Pick another name.`
+  }
+  return `${error.message}. Check your connection and try again.`
+}
+
+/** Saves a new category (id null) or changes to an existing one. Returns an error sentence, or '' if it worked. */
+export async function saveCategory(id: string | null, fields: CategoryFields): Promise<string> {
+  const { error } = id
+    ? await supabase.from('categories').update(fields).eq('id', id)
+    : await supabase.from('categories').insert(fields)
+  return error ? explain(error, fields) : ''
+}
+
+export async function deleteCategory(id: string): Promise<string> {
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  return error ? `${error.message}. Check your connection and try again.` : ''
+}
+
+/** How many transactions and rules use a category (shown before deleting it). */
+export async function countUsage(id: string): Promise<{ transactions: number; rules: number }> {
+  const [t, r] = await Promise.all([
+    supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('category_id', id),
+    supabase.from('rules').select('id', { count: 'exact', head: true }).eq('category_id', id),
+  ])
+  return { transactions: t.count ?? 0, rules: r.count ?? 0 }
+}
+
+/** For a new category: the chart colour slot that is used the least so far. */
+export function leastUsedColour(categories: Category[]): string {
+  const uses = COLOUR_SLOTS.map((slot) => categories.filter((c) => c.color === slot).length)
+  return COLOUR_SLOTS[uses.indexOf(Math.min(...uses))]
+}
+
+// --- Helpers ----------------------------------------------------------------
+
+export const COLOUR_SLOTS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
 /** Which category types make sense for money going out vs coming in. */
 const TYPES_FOR_DIRECTION: Record<Direction, CategoryType[]> = {
@@ -82,6 +130,15 @@ export const TYPE_LABELS: Record<CategoryType, string> = {
   reimbursement: 'Paid back to me',
   transfer: 'Savings and transfers',
   held: 'Held for others',
+}
+
+/** One line explaining each type, shown when creating or editing a category. */
+export const TYPE_HINTS: Record<CategoryType, string> = {
+  expense: 'Money I spend.',
+  income: 'Money I earn or receive.',
+  reimbursement: 'Money paid back to me, like my girlfriend’s half of a shared cost.',
+  transfer: 'Moving money between my own accounts. Not counted as spending.',
+  held: 'Money I collect or pass on for others. Not counted as income or spending.',
 }
 
 /** CSS colour for a category's dot (grey when there's no category). */

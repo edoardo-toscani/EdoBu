@@ -24,6 +24,13 @@ export type Transaction = {
   source: 'manual' | 'csv' | 'sync'
 }
 
+export type Rule = {
+  id: string
+  match_text: string // e.g. "Glovo": matched anywhere in the description, ignoring upper/lower case
+  category_id: string
+  priority: number
+}
+
 export type Month = {
   year: number
   month: number // 0 = January … 11 = December (like JavaScript dates)

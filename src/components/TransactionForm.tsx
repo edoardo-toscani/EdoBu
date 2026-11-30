@@ -5,6 +5,7 @@ import { categoriesFor, categoryColour } from '../lib/categories'
 import { amountForInput, parseAmount, todayISO } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { Category, Direction, Transaction } from '../lib/types'
+import ConfirmDelete from './ConfirmDelete'
 
 type Props = {
   categories: Category[]
@@ -23,7 +24,6 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
   const [note, setNote] = useState(transaction?.note ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const options = categoriesFor(direction, categories)
 
@@ -147,38 +147,14 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
         </button>
       </div>
 
-      {/* Delete, with a second step so it can't happen by accident */}
-      {transaction &&
-        (confirmingDelete ? (
-          <div className="flex flex-col gap-3 border-t border-grid pt-4">
-            <p>Delete this transaction? This can't be undone.</p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className="rounded-md border border-grid py-3 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
-              >
-                Keep it
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={busy}
-                className="rounded-md bg-graphite py-3 font-semibold text-paper outline-none focus-visible:ring-2 focus-visible:ring-ink/40 disabled:opacity-60"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmingDelete(true)}
-            className="self-center rounded-md px-3 py-2 text-pencil underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
-          >
-            Delete transaction
-          </button>
-        ))}
+      {transaction && (
+        <ConfirmDelete
+          label="Delete transaction"
+          question="Delete this transaction? This can't be undone."
+          busy={busy}
+          onConfirm={handleDelete}
+        />
+      )}
     </form>
   )
 }

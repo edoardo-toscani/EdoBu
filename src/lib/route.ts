@@ -3,9 +3,9 @@
 // back button works and each screen has its own link.
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'transactions' | 'import' | 'settings'
+export type Route = 'home' | 'transactions' | 'import' | 'settings' | 'categories' | 'rules'
 
-const ROUTES: Route[] = ['transactions', 'import', 'settings']
+const ROUTES: Route[] = ['transactions', 'import', 'settings', 'categories', 'rules']
 
 function readRoute(): Route {
   const name = window.location.hash.replace('#/', '')
