@@ -1,0 +1,30 @@
+// The shapes of the data we read from Supabase (they match supabase/migrations/0001_init.sql).
+
+export type CategoryType = 'income' | 'expense' | 'reimbursement' | 'transfer' | 'held'
+
+export type Category = {
+  id: string
+  name: string
+  type: CategoryType
+  color: string | null // chart colour slot "1"–"8" from DESIGN.md
+  icon: string | null
+}
+
+export type Direction = 'in' | 'out'
+
+export type Transaction = {
+  id: string
+  date: string // "YYYY-MM-DD"
+  amount: number // always positive; `direction` says if it came in or went out
+  direction: Direction
+  description: string | null
+  merchant: string | null
+  category_id: string | null // null = Uncategorized
+  note: string | null
+  source: 'manual' | 'csv' | 'sync'
+}
+
+export type Month = {
+  year: number
+  month: number // 0 = January … 11 = December (like JavaScript dates)
+}

@@ -14,6 +14,17 @@
   --color-graphite: #22262e;
   --color-pencil: #6b7280;
   --color-margin-red: #c8102e;
+
+  /* Category colours: the validated chart palette, slots 1–8 */
+  --color-cat-1: #257de0;
+  --color-cat-2: #f47230;
+  --color-cat-3: #00b894;
+  --color-cat-4: #f2a600;
+  --color-cat-5: #ee7fac;
+  --color-cat-6: #008a17;
+  --color-cat-7: #6a4ce2;
+  --color-cat-8: #ec4647;
+  --color-cat-none: #b4bac4; /* grey: Uncategorized / "Other" in charts */
 }
 
 /* Dark mode: follows the phone/computer setting */
@@ -25,6 +36,29 @@
     --color-graphite: #e6e9ef;
     --color-pencil: #9aa3b2;
     --color-margin-red: #ff6b7a;
+
+    --color-cat-1: #338ced;
+    --color-cat-2: #e76624;
+    --color-cat-3: #00a888;
+    --color-cat-4: #d28e05;
+    --color-cat-5: #e24d8b;
+    --color-cat-6: #0aac23;
+    --color-cat-7: #9887ef;
+    --color-cat-8: #eb6263;
+    --color-cat-none: #5b6474;
+  }
+}
+
+/* The add/edit panel slides up. Skipped when "reduce motion" is on. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-in {
+    animation: sheet-in 180ms ease-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
   }
 }
 

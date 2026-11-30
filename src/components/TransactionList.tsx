@@ -1,0 +1,62 @@
+// A list of transactions grouped by day ("Today", "Yesterday", …). Tap a row to edit it.
+import { categoryColour } from '../lib/categories'
+import { dayLabel, formatTransactionAmount } from '../lib/format'
+import type { Category, Transaction } from '../lib/types'
+
+type Props = {
+  rows: Transaction[] // already sorted newest first
+  categories: Category[]
+  onEdit: (t: Transaction) => void
+}
+
+function TransactionList({ rows, categories, onEdit }: Props) {
+  const categoryById = new Map(categories.map((c) => [c.id, c]))
+
+  // Group consecutive rows that share a date
+  const days: { date: string; rows: Transaction[] }[] = []
+  for (const t of rows) {
+    const last = days[days.length - 1]
+    if (last && last.date === t.date) last.rows.push(t)
+    else days.push({ date: t.date, rows: [t] })
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {days.map((day) => (
+        <section key={day.date}>
+          <h3 className="border-b border-grid pb-1 text-[13px] text-pencil">{dayLabel(day.date)}</h3>
+          <ul>
+            {day.rows.map((t) => {
+              const category = t.category_id ? categoryById.get(t.category_id) : undefined
+              const categoryName = category?.name ?? 'Uncategorized'
+              const title = t.note || t.description || t.merchant || categoryName
+              return (
+                <li key={t.id}>
+                  <button
+                    onClick={() => onEdit(t)}
+                    className="flex w-full items-center gap-3 rounded-md py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+                  >
+                    <span
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: categoryColour(category) }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{title}</span>
+                      {title !== categoryName && (
+                        <span className="block truncate text-[13px] text-pencil">{categoryName}</span>
+                      )}
+                    </span>
+                    <span className="money shrink-0 font-semibold">{formatTransactionAmount(t.amount, t.direction)}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+export default TransactionList
