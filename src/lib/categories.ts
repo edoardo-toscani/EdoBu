@@ -1,23 +1,23 @@
 // Categories: the starting list from PROJECT_BRIEF.md, loading/saving them, and helpers.
 import { seedStartingRules } from './rules'
 import { supabase } from './supabase'
-import type { Category, CategoryType, Direction } from './types'
+import type { Category, CategoryType, Direction, SpendGroup } from './types'
 
-const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
+const STARTING_CATEGORIES: { name: string; type: CategoryType; spend_group?: SpendGroup }[] = [
   // Expense
-  { name: 'Food delivery', type: 'expense' },
-  { name: 'Groceries', type: 'expense' },
-  { name: 'Eating out', type: 'expense' },
-  { name: 'Going out & fun', type: 'expense' },
-  { name: 'Gaming', type: 'expense' },
-  { name: 'Subscriptions', type: 'expense' },
-  { name: 'Transport', type: 'expense' },
-  { name: 'Travel', type: 'expense' },
-  { name: 'Sport', type: 'expense' },
-  { name: 'Shopping', type: 'expense' },
-  { name: 'Health', type: 'expense' },
-  { name: 'Personal care', type: 'expense' },
-  { name: 'Rent', type: 'expense' },
+  { name: 'Food delivery', type: 'expense', spend_group: 'fun' },
+  { name: 'Groceries', type: 'expense', spend_group: 'needs' },
+  { name: 'Eating out', type: 'expense', spend_group: 'fun' },
+  { name: 'Going out & fun', type: 'expense', spend_group: 'fun' },
+  { name: 'Gaming', type: 'expense', spend_group: 'fun' },
+  { name: 'Subscriptions', type: 'expense', spend_group: 'fixed' },
+  { name: 'Transport', type: 'expense', spend_group: 'needs' },
+  { name: 'Travel', type: 'expense', spend_group: 'fun' },
+  { name: 'Sport', type: 'expense', spend_group: 'fun' },
+  { name: 'Shopping', type: 'expense', spend_group: 'fun' },
+  { name: 'Health', type: 'expense', spend_group: 'needs' },
+  { name: 'Personal care', type: 'expense', spend_group: 'needs' },
+  { name: 'Rent', type: 'expense', spend_group: 'fixed' },
   { name: 'Shared with girlfriend', type: 'expense' },
   { name: 'Friends (paid back)', type: 'expense' },
   { name: 'Other', type: 'expense' },
@@ -55,7 +55,7 @@ export async function loadCategories(): Promise<Category[]> {
 }
 
 export async function fetchCategories(): Promise<Category[]> {
-  const { data, error } = await supabase.from('categories').select('id, name, type, color, icon')
+  const { data, error } = await supabase.from('categories').select('id, name, type, color, icon, spend_group')
   if (error) throw new Error(error.message)
   return sortCategories(data as Category[])
 }
@@ -72,7 +72,7 @@ function sortCategories(list: Category[]): Category[] {
 
 // --- Creating, editing, deleting -------------------------------------------
 
-export type CategoryFields = { name: string; type: CategoryType; color: string }
+export type CategoryFields = { name: string; type: CategoryType; color: string; spend_group: SpendGroup | null }
 
 /** Turns database errors into plain sentences. */
 function explain(error: { code?: string; message: string }, fields: CategoryFields): string {
@@ -139,6 +139,29 @@ export const TYPE_HINTS: Record<CategoryType, string> = {
   reimbursement: 'Money paid back to me, like my girlfriend’s half of a shared cost.',
   transfer: 'Moving money between my own accounts. Not counted as spending.',
   held: 'Money I collect or pass on for others. Not counted as income or spending.',
+}
+
+// --- Spending groups --------------------------------------------------------
+
+export const SPEND_GROUPS: SpendGroup[] = ['needs', 'fun', 'fixed']
+
+export const GROUP_LABELS: Record<SpendGroup, string> = {
+  needs: 'Needs',
+  fun: 'Fun',
+  fixed: 'Fixed',
+}
+
+export const GROUP_HINTS: Record<SpendGroup, string> = {
+  needs: 'Things I have to pay for to live, like groceries or transport.',
+  fun: 'Pleasure purchases: nice, but optional.',
+  fixed: 'Comes back every month, like subscriptions or rent.',
+}
+
+/** Group colours: three distinct slots from the validated palette. */
+export const GROUP_COLOURS: Record<SpendGroup, string> = {
+  needs: 'var(--color-cat-1)',
+  fun: 'var(--color-cat-2)',
+  fixed: 'var(--color-cat-7)',
 }
 
 /** CSS colour for a category's dot (grey when there's no category). */

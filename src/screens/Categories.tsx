@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import CategoryForm from '../components/CategoryForm'
 import Sheet from '../components/Sheet'
 import { focusRing, secondaryButton } from '../components/ui'
-import { TYPE_LABELS, categoryColour } from '../lib/categories'
+import { GROUP_LABELS, TYPE_LABELS, categoryColour } from '../lib/categories'
 import type { Category, CategoryType } from '../lib/types'
 
 type Props = { categories: Category[]; onChanged: (message: string) => void }
@@ -43,6 +43,7 @@ function Categories({ categories, onChanged }: Props) {
                     >
                       <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: categoryColour(c) }} aria-hidden="true" />
                       <span className="flex-1">{c.name}</span>
+                      {c.spend_group && <span className="text-[13px] text-pencil">{GROUP_LABELS[c.spend_group]}</span>}
                       <span className="text-pencil" aria-hidden="true">
                         ›
                       </span>

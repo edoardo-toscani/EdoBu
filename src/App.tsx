@@ -99,7 +99,8 @@ function LoggedIn({ email }: { email: string }) {
 
   return (
     <>
-      <main className="mx-auto max-w-md px-4 pt-6 pb-32">
+      {/* The dashboard gets two columns on a laptop (max ~1100px); other screens stay phone-width */}
+      <main className={`mx-auto px-4 pt-6 pb-32 ${route === 'home' ? 'max-w-[1100px]' : 'max-w-md'}`}>
         {route === 'home' && <Home {...screenProps} />}
         {route === 'transactions' && <Transactions {...screenProps} />}
         {route === 'import' && (
