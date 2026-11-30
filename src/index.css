@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+/*
+  Design tokens from DESIGN.md.
+  Each colour is a CSS variable, so dark mode only has to swap the values.
+  Tailwind turns `--color-ink` into classes like `text-ink` and `bg-ink`.
+*/
+@theme {
+  --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #fbfcfe;
+  --color-grid: #e3e9f2;
+  --color-ink: #1e3a8a;
+  --color-graphite: #22262e;
+  --color-pencil: #6b7280;
+  --color-margin-red: #c8102e;
+}
+
+/* Dark mode: follows the phone/computer setting */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #12161f;
+    --color-grid: #222a38;
+    --color-ink: #8fb0ff;
+    --color-graphite: #e6e9ef;
+    --color-pencil: #9aa3b2;
+    --color-margin-red: #ff6b7a;
+  }
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-graphite);
+  font-family: var(--font-sans);
+}
+
+/* The squared-notebook grid. Used only on the hero and empty states. */
+.squared {
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Money always uses tabular figures so columns line up */
+.money {
+  font-variant-numeric: tabular-nums;
+}

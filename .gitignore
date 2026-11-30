@@ -1,0 +1,22 @@
+# Private data: real bank exports. NEVER commit.
+private/
+
+# Secrets: keys live only in .env files. Only the example file is committed.
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output (recreated automatically)
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs
+*.log
+
+# Editor / OS files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
