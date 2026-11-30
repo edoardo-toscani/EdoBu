@@ -6,11 +6,13 @@ import { amountForInput, parseAmount, todayISO } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { Category, Direction, Transaction } from '../lib/types'
 import ConfirmDelete from './ConfirmDelete'
+import type { RuleOfferInfo } from './RuleOffer'
 
 type Props = {
   categories: Category[]
   transaction: Transaction | null // null = adding a new one
-  onDone: (message: string) => void
+  // offer: set when I re-categorized an imported transaction, to suggest a rule
+  onDone: (message: string, offer?: RuleOfferInfo) => void
 }
 
 const fieldClass =
@@ -49,7 +51,9 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
       : await supabase.from('transactions').insert({ ...fields, source: 'manual' })
     setBusy(false)
     if (error) return setError(`Couldn't save: ${error.message}. Check your connection and try again.`)
-    onDone('Saved')
+    const recategorized =
+      transaction?.source !== 'manual' && transaction?.merchant && categoryId && categoryId !== transaction.category_id
+    onDone('Saved', recategorized ? { matchText: transaction.merchant!, categoryId } : undefined)
   }
 
   async function handleDelete() {

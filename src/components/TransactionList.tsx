@@ -29,7 +29,8 @@ function TransactionList({ rows, categories, onEdit }: Props) {
             {day.rows.map((t) => {
               const category = t.category_id ? categoryById.get(t.category_id) : undefined
               const categoryName = category?.name ?? 'Uncategorized'
-              const title = t.note || t.description || t.merchant || categoryName
+              // My note first; for imported ones the shop/person name reads better than the full bank text
+              const title = t.note || t.merchant || t.description || categoryName
               return (
                 <li key={t.id}>
                   <button

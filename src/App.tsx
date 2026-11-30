@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
+import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
 import Sheet from './components/Sheet'
 import TransactionForm from './components/TransactionForm'
 import { fetchCategories, loadCategories } from './lib/categories'
 import { useRoute } from './lib/route'
+import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
 import type { Category, Transaction } from './lib/types'
 import Login from './Login'
@@ -41,6 +43,8 @@ function LoggedIn({ email }: { email: string }) {
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null) // what the panel shows
   const [version, setVersion] = useState(0) // goes up after each change so lists reload
   const [toast, setToast] = useState('') // short confirmation, e.g. "Saved"
+  const [ruleOffer, setRuleOffer] = useState<RuleOfferInfo | null>(null) // "Always put X in Y?"
+  const closeRuleOffer = useCallback(() => setRuleOffer(null), [])
 
   useEffect(() => {
     loadCategories()
@@ -57,10 +61,17 @@ function LoggedIn({ email }: { email: string }) {
 
   const closeSheet = useCallback(() => setEditing(null), [])
 
-  function handleDone(message: string) {
+  function handleDone(message: string, offer?: RuleOfferInfo) {
     setEditing(null)
     setVersion((v) => v + 1)
     setToast(message)
+    if (!offer) return
+    // Only offer a rule if no existing rule already sorts it that way
+    loadRules()
+      .then((rules) => {
+        if (matchRule(offer.matchText, rules) !== offer.categoryId) setRuleOffer(offer)
+      })
+      .catch(() => {}) // the offer is a nice-to-have; skip it if rules can't load
   }
 
   // After a category or rule changes: reload categories (names/colours show
@@ -91,7 +102,15 @@ function LoggedIn({ email }: { email: string }) {
       <main className="mx-auto max-w-md px-4 pt-6 pb-32">
         {route === 'home' && <Home {...screenProps} />}
         {route === 'transactions' && <Transactions {...screenProps} />}
-        {route === 'import' && <ImportScreen />}
+        {route === 'import' && (
+          <ImportScreen
+            categories={categories}
+            onImported={(message) => {
+              setVersion((v) => v + 1)
+              setToast(message)
+            }}
+          />
+        )}
         {route === 'settings' && <Settings email={email} />}
         {route === 'categories' && <Categories categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
@@ -105,6 +124,20 @@ function LoggedIn({ email }: { email: string }) {
             categories={categories}
             transaction={editing === 'new' ? null : editing}
             onDone={handleDone}
+          />
+        </Sheet>
+      )}
+
+      {ruleOffer && (
+        <Sheet title="Make it automatic?" onClose={closeRuleOffer}>
+          <RuleOffer
+            offer={ruleOffer}
+            categories={categories}
+            onSkip={closeRuleOffer}
+            onDone={(message) => {
+              setRuleOffer(null)
+              setToast(message)
+            }}
           />
         </Sheet>
       )}
