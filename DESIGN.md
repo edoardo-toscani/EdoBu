@@ -1,92 +1,89 @@
 # EdoBu — Design guide
 
-*Draft v0.1. Proposal, to be confirmed with Edoardo.*
+*v1.0 "Midnight" — chosen by Edoardo, 1 Dec 2026. Replaces the v0.1 "squared notebook" draft.*
+*Reference mock-up: `design/mockups/direction.html?d=a` (open via the dev server).*
 
-## Concept: the squared notebook
+## Concept: Midnight
 
-Before apps, Italians tracked money in a *quaderno a quadretti*: a squared school notebook, with figures in blue ballpoint and a red margin line. EdoBu borrows that feeling (calm, personal, handwritten-ledger clarity) and executes it in a precise, modern interface. It's not a skeuomorphic notebook: no paper textures, no handwriting fonts. The squared grid and the ink colours are the only references.
+A premium, dark finance app with the calm confidence of a good banking app. The look comes straight from the **EB icon**: deep navy, a gradient from near-black (top-left) to ink blue (bottom-right), white and light-blue type. Depth instead of flat lines: soft cards that sit slightly above the background, gentle glows, rounded shapes.
 
-**Spend the boldness in one place:** the home screen's big monthly number (money left this month), set large in ink blue on a faint squared grid. Everything else stays quiet.
+Inspiration (principles only, never layouts or branding): the polish of **Copilot Money**, the clarity of **Monarch**, the confident darkness of modern banking apps.
+
+**Always dark.** EdoBu has one look, on every device and whatever the phone's light/dark setting.
+
+**One focal moment per screen.** On Home it's the hero card: the big amount on the icon's gradient. Everything else is calmer.
 
 ## Colour
 
-| Name | Light | Dark | Use |
-|---|---|---|---|
-| Paper | `#FBFCFE` | `#12161F` | Background |
-| Grid | `#E3E9F2` | `#222A38` | Squared grid on the hero and empty states only; table dividers |
-| Ink | `#1E3A8A` | `#8FB0FF` | Primary actions, the main number, links |
-| Graphite | `#22262E` | `#E6E9EF` | Body text |
-| Pencil | `#6B7280` | `#9AA3B2` | Secondary text, labels |
-| Margin red | `#C8102E` | `#FF6B7A` | ONLY for overspending / negative net. Always with an icon + words, never colour alone |
-
-Income is shown with a "+" and graphite text, not green. Money in vs. money out is told by sign and position, not by colour.
-
-## Charts (category colours)
-
-Use this validated categorical palette, assigned in this fixed order (it was checked for colour-blind safety; don't invent new colours):
-
-| Slot | Light | Dark |
+| Token | Value | Use |
 |---|---|---|
-| 1 | `#257de0` | `#338ced` |
-| 2 | `#f47230` | `#e76624` |
-| 3 | `#00b894` | `#00a888` |
-| 4 | `#f2a600` | `#d28e05` |
-| 5 | `#ee7fac` | `#e24d8b` |
-| 6 | `#008a17` | `#0aac23` |
-| 7 | `#6a4ce2` | `#9887ef` |
-| 8 | `#ec4647` | `#eb6263` |
+| `canvas` | `#0A0F1E` | Page background |
+| `surface` | `#131B33` → `#10172C` (top → bottom) | Cards, sheets |
+| `raised` | `#1A2442` | Inputs, chips, segmented control, hover |
+| `line` | `rgba(143,176,255,.10)` | Card borders, dividers, chart grid |
+| `fg` | `#EEF2FA` | Main text, big numbers |
+| `muted` | `#8C97B2` | Secondary text, labels, axis text |
+| `accent` | `#8FB0FF` | Links, active tab, chart line, focus ring |
+| `accent-strong` | `#3C63E0` | Primary buttons (gradient `#8FB0FF → #3C63E0`) |
+| `positive` | `#7FE0B0` | Money in (`+€300,00`) |
+| `danger` | `#FF6B7A` | Overspending and errors only — always with an icon and words, never colour alone |
+| Hero gradient | `#0E1424` → `#1E3A8A` (top-left → bottom-right) | Hero card, app icon, lock screen |
 
-Rules:
-- A category keeps its colour everywhere (colour follows the category, never its rank or position).
-- Charts show the **top 7 categories + "Other"** (grey). Never more than 8 colours.
-- Spending by category → **horizontal bar chart**, sorted largest first, with values labelled. No pie or donut charts.
-- Spending over the month → a thin line (2px) or small daily bars; tap/hover shows the day's total.
-- One y-axis per chart, never two. Light grid lines, no heavy borders.
-- Labels and numbers use text colours (Graphite/Pencil), never the series colour.
-- Every chart has a "Show as table" option.
+### Category and group colours
+
+**Colour follows the group.** Each group has one hue; every category in it shows that hue (its icon badge, its bar). So "Travel" the group and "Travel" the category always match, and the app uses at most 8 hues.
+
+| Slot | Hue | Starting group |
+|---|---|---|
+| 1 | `#7FE0B0` mint | Essentials |
+| 2 | `#8FB0FF` blue | Leisure |
+| 3 | `#6FD3E8` cyan | Health & fitness |
+| 4 | `#FFC27A` amber | Food out |
+| 5 | `#F5A3C7` pink | Shared & social |
+| 6 | `#FF9E7A` coral | Travel |
+| 7 | `#B9A6FF` lavender | Subscriptions |
+| 8 | `#D4E87A` lime | (free) |
+
+Categories without a group: income and paybacks use `positive`; savings/transfers and money held for others use `muted`; expenses without a group use `muted`. "Not sorted yet" is `#4A5573`.
+
+Icon badges use the hue at 16% opacity as background and the full hue for the icon.
 
 ## Type
 
-- **One family: Schibsted Grotesk** (Google Fonts) for everything.
-- All money amounts use **tabular figures** (`font-variant-numeric: tabular-nums`) so columns of numbers line up.
-- Scale (mobile): hero number 56px / 600, page title 24px / 600, section 18px / 600, body 16px / 400, small 13px / 400.
-- Sentence case everywhere. No ALL-CAPS labels.
-- Amounts: Italian/European format, `€ 1.234,56`. Negative = `−€ 25,20`.
+- **Schibsted Grotesk** for everything (Google Fonts), weights 400 / 500 / 600 / 700.
+- Hero amount 52px / 700, letter-spacing −3%, cents at 45% size and 70% opacity: **€275**,85.
+- Page title 20px / 600 · section title 16px / 600 · body 14–16px / 400–500 · small 12–13px / 500.
+- **Tabular figures only where numbers line up in a column** (amounts in lists and tables). Big numbers, pills and labels use normal figures: tabular figures make the comma look detached.
+- Amounts: `€1.234,56`, money out `−€25,20`, money in `+€300,00` (in `positive`).
+- Sentence case everywhere. No ALL-CAPS.
 
-## Layout (mobile-first)
+## Shapes and layout
 
-```
-┌────────────────────────────┐
-│ November ▾                 │
-│ ┌ squared grid ──────────┐ │
-│ │  € 212,40              │ │  ← hero: left this month (ink)
-│ │  left this month       │ │
-│ │  in € 600 · out € 388  │ │
-│ └────────────────────────┘ │
-│ Where it went              │
-│ Food delivery  ███████ 120 │  ← horizontal bars
-│ Groceries      █████    84 │
-│ Gaming         ███      52 │
-│ Other          ██       31 │
-│ This month vs last  ↓ 12%  │
-│ Recent                     │
-│ Today                      │
-│  Glovo · Food delivery −15 │
-│  …                         │
-├────────────────────────────┤
-│ Home  Activity  [+]  Import  Settings │
-└────────────────────────────┘
-```
+- Cards: radius 24px, padding 18px, `surface` gradient, 1px `line` border, soft shadow `0 10px 30px rgba(0,0,0,.35)`. 14px between cards.
+- Icon badges: 36–40px, radius 12px. Inputs and chips: `raised`, radius 12–14px.
+- Bottom navigation: a floating pill (radius 24px, blurred `surface` at 78%), 14px from the screen edges; the **+** button is a raised gradient square (radius 17px) in the middle — still the most prominent control.
+- Mobile-first, 18px side padding. Desktop: same screens, two columns, max ~1100px.
 
-- Left-aligned content; numbers right-aligned in lists.
-- Full-width sections separated by space and a single Grid-colour divider, not stacks of identical rounded cards with shadows.
-- The **+** button is the most prominent control: adding a transaction must take under 10 seconds.
-- Desktop: same screens, two columns (summary left, transactions right), max width ~1100px.
+## Charts
+
+- **Where it went:** one row per category — icon badge, name, a thin rounded progress bar in the group's hue, amount and number of payments on the right. Largest first, top 7 + "Other".
+- **By group:** one segmented bar (rounded, 3px gaps) plus a two-column legend with percentages.
+- **Spending over the period:** cumulative "spent so far" line in `accent` with a soft gradient fill, and the previous period as a dashed `muted` line, so it's clear whether I'm ahead or behind. Tap/hover shows the value.
+- Every chart has "Show as table". Tapping a bar or row will open its details (Phase B).
+- Labels and numbers use `fg` / `muted`, never the series colour. Light grid lines only.
 
 ## Motion
 
-- One moment only: the hero number counts up briefly when the month changes.
-- Otherwise motion only responds to actions (sheet opens, item saved). Respect "reduce motion".
+Motion makes it feel finished, but never slows me down. All of it is skipped when "reduce motion" is on.
+- The hero amount counts up when the period changes.
+- Bars grow from zero when a chart appears (300ms, ease-out).
+- Sheets slide up with a slight spring (220ms).
+- Buttons and rows shrink to 98% while pressed.
+- A short vibration (10ms) confirms Save / Delete on phones that support it.
+
+## Loading
+
+No blank moments: while data loads, show **skeletons** — rounded `raised` shapes in the layout of what's coming, with a slow shimmer.
 
 ## Writing
 
@@ -97,4 +94,4 @@ Rules:
 
 ## Quality floor
 
-Responsive to small phones, visible keyboard focus, AA contrast, dark mode as its own tuned palette (above), works with reduce-motion. Check every screen with a screenshot before calling it done.
+Responsive to small phones, visible keyboard focus (2px `accent` ring), AA contrast on `canvas` and `surface`, works with reduce-motion, no horizontal scrolling. Check every screen with a screenshot before calling it done.

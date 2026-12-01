@@ -56,6 +56,9 @@ export async function deleteGroup(id: string): Promise<string> {
   return error ? `${error.message}. Check your connection and try again.` : ''
 }
 
+/** The 8 group hues from DESIGN.md (stored as slot numbers "1"–"8"). */
+export const COLOUR_SLOTS = ['1', '2', '3', '4', '5', '6', '7', '8']
+
 /** CSS colour for a group (grey when there's none). */
 export function groupColour(group: Group | undefined): string {
   return group?.color ? `var(--color-cat-${group.color})` : 'var(--color-cat-none)'

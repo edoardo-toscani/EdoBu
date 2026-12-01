@@ -97,7 +97,7 @@ Every table has `user_id` and **Row Level Security** so a user can only ever rea
 Full design guide: **`DESIGN.md`** (concept, colours, chart rules, type, layout, writing). Summary:
 
 - **Mobile-first.** Design for a phone screen; desktop is the same screens, wider.
-- Clean, calm, "premium" feel: lots of white space, one accent color, clear numbers, light and dark mode.
+- "Midnight" (chosen Dec 2026): a premium, always-dark look taken from the EB icon. Cards with depth, one hue per spending group, category icons, clear numbers.
 - Bottom navigation: Home · Transactions · **+ Add** · Import · Settings
 - Original design and name. Use other apps as inspiration only; don't copy their layouts, text or branding.
 

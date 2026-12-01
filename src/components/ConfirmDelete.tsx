@@ -21,7 +21,7 @@ function ConfirmDelete({ label, question, busy, onOpen, onConfirm }: Props) {
           setAsking(true)
           onOpen?.()
         }}
-        className={`self-center rounded-md px-3 py-2 text-pencil underline underline-offset-4 ${focusRing}`}
+        className={`press self-center rounded-xl px-3 py-2 text-sm font-medium text-danger ${focusRing}`}
       >
         {label}
       </button>
@@ -29,17 +29,17 @@ function ConfirmDelete({ label, question, busy, onOpen, onConfirm }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-grid pt-4" role="group" aria-label={label}>
+    <div className="flex flex-col gap-3 border-t border-line pt-4" role="group" aria-label={label}>
       <p>{question}</p>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => setAsking(false)} className={`rounded-md border border-grid py-3 font-semibold ${focusRing}`}>
+        <button type="button" onClick={() => setAsking(false)} className={`press rounded-[14px] border border-line bg-raised py-3 font-semibold ${focusRing}`}>
           Keep it
         </button>
         <button
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className={`rounded-md bg-graphite py-3 font-semibold text-paper disabled:opacity-60 ${focusRing}`}
+          className={`press rounded-[14px] bg-danger/15 py-3 font-semibold text-danger disabled:opacity-60 ${focusRing}`}
         >
           {busy ? 'Deleting…' : 'Delete'}
         </button>

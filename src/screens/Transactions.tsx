@@ -1,6 +1,9 @@
 // All transactions for one month, grouped by day, with search and a category filter.
 import { useState } from 'react'
+import ErrorText from '../components/ErrorText'
+import { SkeletonRows } from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
+import { fieldClass, focusRing } from '../components/ui'
 import { TYPE_LABELS } from '../lib/categories'
 import { useMonthTransactions } from '../lib/data'
 import { categoryIdsOf } from '../lib/splits'
@@ -11,9 +14,6 @@ type Props = { categories: Category[]; version: number; onEdit: (t: Transaction)
 
 const ALL = 'all'
 const NONE = 'none' // Uncategorized
-
-const fieldClass =
-  'w-full rounded-md border border-grid bg-paper px-3 py-2.5 text-base text-graphite outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/30'
 
 function Transactions({ categories, version, onEdit }: Props) {
   const [month, setMonth] = useState(currentMonth)
@@ -37,19 +37,18 @@ function Transactions({ categories, version, onEdit }: Props) {
   const filtering = query !== '' || categoryFilter !== ALL
   const types = Object.keys(TYPE_LABELS) as CategoryType[]
 
-  const arrowClass =
-    'flex size-10 items-center justify-center rounded-md text-xl text-ink outline-none hover:bg-grid/60 focus-visible:ring-2 focus-visible:ring-ink/40'
+  const arrowClass = `press grid size-10 place-items-center rounded-xl text-xl text-accent hover:bg-raised ${focusRing}`
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold">Transactions</h1>
+    <div className="flex flex-col gap-[14px]">
+      <h1 className="text-xl font-semibold">Transactions</h1>
 
       {/* Month picker */}
       <div className="flex items-center justify-between">
         <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month" className={arrowClass}>
           ‹
         </button>
-        <p className="text-lg font-semibold" aria-live="polite">
+        <p className="text-base font-semibold" aria-live="polite">
           {monthLabel(month)}
         </p>
         <button onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month" className={arrowClass}>
@@ -83,22 +82,27 @@ function Transactions({ categories, version, onEdit }: Props) {
         </label>
       </div>
 
-      {error && (
-        <p role="alert" className="flex items-start gap-2 text-sm text-margin-red">
-          <span aria-hidden="true">⚠</span>
-          Couldn't load transactions: {error}. Check your connection and reload the page.
-        </p>
+      {error && <ErrorText>Couldn't load transactions: {error}. Check your connection and reload the page.</ErrorText>}
+
+      {!rows && !error && (
+        <div className="card p-[18px]">
+          <SkeletonRows count={6} />
+        </div>
       )}
 
       {rows && visible.length === 0 && (
-        <p className="squared rounded-lg border border-grid px-5 py-8 text-pencil">
+        <p className="card px-5 py-8 text-muted">
           {filtering
             ? 'Nothing matches. Try another search or category.'
-            : `No transactions in ${monthLabel(month)}. Tap + Add to add one.`}
+            : `No transactions in ${monthLabel(month)}. Tap + to add one.`}
         </p>
       )}
 
-      {visible.length > 0 && <TransactionList rows={visible} categories={categories} onEdit={onEdit} />}
+      {visible.length > 0 && (
+        <div className="card px-[18px] py-3">
+          <TransactionList rows={visible} categories={categories} onEdit={onEdit} />
+        </div>
+      )}
     </div>
   )
 }

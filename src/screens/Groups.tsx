@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react'
 import GroupForm from '../components/GroupForm'
 import Sheet from '../components/Sheet'
-import { focusRing, secondaryButton } from '../components/ui'
+import { focusRing, rowButton, secondaryButton } from '../components/ui'
 import { groupColour } from '../lib/groups'
 import type { Category, Group } from '../lib/types'
 
@@ -14,37 +14,37 @@ function Groups({ groups, categories, onChanged }: Props) {
   const ungrouped = categories.filter((c) => c.type === 'expense' && !c.group_id)
 
   return (
-    <div className="flex flex-col gap-6">
-      <a href="#/settings" className={`self-start rounded text-ink ${focusRing}`}>
+    <div className="flex flex-col gap-[14px]">
+      <a href="#/settings" className={`self-start rounded text-accent ${focusRing}`}>
         ‹ Settings
       </a>
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Groups</h1>
+        <h1 className="text-xl font-semibold">Groups</h1>
         <button onClick={() => setEditing('new')} className={secondaryButton}>
           New group
         </button>
       </div>
-      <p className="text-pencil">Groups add up related expense categories on the dashboard, like Food out or Leisure.</p>
+      <p className="text-muted">Groups add up related expense categories on the dashboard, like Food out or Leisure.</p>
 
       {groups.length === 0 ? (
-        <p className="squared rounded-lg border border-grid px-5 py-8 text-pencil">
+        <p className="card px-5 py-8 text-muted">
           No groups yet. Tap New group to add one, like Food out.
         </p>
       ) : (
-        <ul className="border-t border-grid">
+        <ul className="card divide-y divide-line px-[18px] py-1">
           {groups.map((g) => {
             const members = categories.filter((c) => c.group_id === g.id)
             return (
-              <li key={g.id} className="border-b border-grid">
-                <button onClick={() => setEditing(g)} className={`flex w-full items-center gap-3 rounded-md py-3 text-left ${focusRing}`}>
-                  <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: groupColour(g) }} aria-hidden="true" />
+              <li key={g.id}>
+                <button onClick={() => setEditing(g)} className={rowButton}>
+                  <span className="size-9 shrink-0 rounded-xl" style={{ background: `linear-gradient(135deg, ${groupColour(g)}, color-mix(in srgb, ${groupColour(g)} 45%, transparent))` }} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{g.name}</span>
-                    <span className="block truncate text-[13px] text-pencil">
+                    <span className="block truncate text-[13px] text-muted">
                       {members.length ? members.map((c) => c.name).join(', ') : 'No categories yet'}
                     </span>
                   </span>
-                  <span className="text-pencil" aria-hidden="true">
+                  <span className="text-muted" aria-hidden="true">
                     ›
                   </span>
                 </button>
@@ -55,7 +55,7 @@ function Groups({ groups, categories, onChanged }: Props) {
       )}
 
       {ungrouped.length > 0 && (
-        <p className="text-[13px] text-pencil">
+        <p className="text-[13px] text-muted">
           Expense categories without a group: {ungrouped.map((c) => c.name).join(', ')}.
         </p>
       )}

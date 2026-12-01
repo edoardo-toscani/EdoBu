@@ -45,7 +45,7 @@ function RuleForm({ rule, categories, onDone }: Props) {
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-pencil">When the bank description contains</span>
+        <span className="text-sm text-muted">When the bank description contains</span>
         <input
           value={matchText}
           onChange={(e) => setMatchText(e.target.value)}
@@ -53,11 +53,11 @@ function RuleForm({ rule, categories, onDone }: Props) {
           placeholder="e.g. Glovo"
           className={fieldClass}
         />
-        <span className="text-[13px] text-pencil">Upper or lower case doesn't matter.</span>
+        <span className="text-[13px] text-muted">Upper or lower case doesn't matter.</span>
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-pencil">Put it in</span>
+        <span className="text-sm text-muted">Put it in</span>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={fieldClass}>
           <option value="" disabled>
             Pick a category

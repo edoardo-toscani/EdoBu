@@ -1,4 +1,4 @@
-// My spending groups: one bar split into parts, with a legend of shares.
+// My spending groups: one rounded bar split into parts, with a two-column legend of shares.
 import type { GroupPart } from '../../lib/dashboard'
 
 function GroupBar({ parts }: { parts: GroupPart[] }) {
@@ -8,17 +8,17 @@ function GroupBar({ parts }: { parts: GroupPart[] }) {
   return (
     <div className="flex flex-col gap-3">
       {/* The bar itself is decorative; the legend below says the same in words */}
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+      <div className="grow flex h-3 gap-[3px] overflow-hidden rounded-full" aria-hidden="true">
         {parts.map((p) => (
-          <div key={p.key} style={{ width: `${(p.amount / total) * 100}%`, backgroundColor: p.colour }} />
+          <div key={p.key} style={{ flex: p.amount, backgroundColor: p.colour }} />
         ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
         {parts.map((p) => (
           <li key={p.key} className="flex items-center gap-2">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.colour }} aria-hidden="true" />
+            <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: p.colour }} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            <span className="money">{share(p.amount)}%</span>
+            <span className="text-muted">{share(p.amount)}%</span>
           </li>
         ))}
       </ul>

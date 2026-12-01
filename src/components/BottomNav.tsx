@@ -1,6 +1,8 @@
-// Bottom navigation from DESIGN.md: Home · Transactions · [+] · Import · Settings
+// Bottom navigation (DESIGN.md "Midnight"): a floating, blurred pill with
+// Home · Transactions · [+] · Import · Settings. The + is the most prominent control.
 import type { Route } from '../lib/route'
 import { HomeIcon, ImportIcon, ListIcon, PlusIcon, SettingsIcon } from './Icons'
+import { focusRing } from './ui'
 
 type Props = { route: Route; onAdd: () => void }
 
@@ -14,9 +16,9 @@ function BottomNav({ route, onAdd }: Props) {
       <a
         href={to === 'home' ? '#/' : `#/${to}`}
         aria-current={section === to ? 'page' : undefined}
-        className="flex flex-col items-center gap-0.5 rounded-md py-2 text-[13px] text-pencil outline-none focus-visible:ring-2 focus-visible:ring-ink/40 aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        className={`press flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium text-muted aria-[current=page]:text-accent ${focusRing}`}
       >
-        <Icon />
+        <Icon className="size-[22px]" />
         {label}
       </a>
     </li>
@@ -25,21 +27,19 @@ function BottomNav({ route, onAdd }: Props) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-grid bg-paper pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
+      <ul className="mx-auto grid h-[66px] max-w-md grid-cols-5 items-center rounded-3xl border border-line bg-[#121a30]/80 px-1 shadow-[0_12px_30px_rgb(0_0_0_/_0.5)] backdrop-blur-xl">
         {link('home', 'Home', HomeIcon)}
         {link('transactions', 'Transactions', ListIcon)}
         <li className="flex justify-center">
           {/* The most prominent control: adding must take under 10 seconds */}
           <button
             onClick={onAdd}
-            className="mb-1 flex flex-col items-center gap-0.5 rounded-md text-[13px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+            aria-label="Add transaction"
+            className={`press btn-primary grid size-[50px] place-items-center rounded-[17px] ${focusRing}`}
           >
-            <span className="-mt-5 flex size-14 items-center justify-center rounded-full bg-ink text-paper shadow-md">
-              <PlusIcon className="size-7" />
-            </span>
-            Add
+            <PlusIcon className="size-6" />
           </button>
         </li>
         {link('import', 'Import', ImportIcon)}

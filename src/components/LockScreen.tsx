@@ -31,15 +31,15 @@ function LockScreen({ onUnlock }: { onUnlock: () => Promise<boolean> }) {
       <img src="/icons/icon-192.png" alt="" className="size-20 rounded-2xl shadow-lg" />
       <div>
         <h1 className="text-2xl font-semibold">EdoBu is locked</h1>
-        <p className="mt-1 text-pencil">Use your fingerprint or your phone's PIN to open it.</p>
+        <p className="mt-1 text-muted">Use your fingerprint or your phone's PIN to open it.</p>
       </div>
-      {failed && <p className="text-pencil">Not unlocked. Tap Unlock to try again.</p>}
+      {failed && <p className="text-muted">Not unlocked. Tap Unlock to try again.</p>}
       <button onClick={tryUnlock} disabled={busy} className={primaryButton}>
         {busy ? 'Waiting for fingerprint…' : 'Unlock'}
       </button>
       <button
         onClick={() => supabase.auth.signOut()}
-        className={`rounded px-2 py-1 text-sm text-pencil underline underline-offset-4 ${focusRing}`}
+        className={`rounded px-2 py-1 text-sm text-muted underline underline-offset-4 ${focusRing}`}
       >
         Log out instead
       </button>

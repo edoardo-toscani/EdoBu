@@ -15,7 +15,7 @@ type Props = {
 
 const TYPES = Object.keys(TYPE_LABELS) as CategoryType[]
 
-const smallField = `rounded-md border border-grid bg-paper px-2 py-2 text-base text-graphite ${focusRing}`
+const smallField = `rounded-xl border border-line bg-raised px-2.5 py-2 text-base text-fg ${focusRing}`
 
 function SplitEditor({ parts, onChange, options, total }: Props) {
   const update = (key: number, change: Partial<PartDraft>) =>
@@ -32,14 +32,14 @@ function SplitEditor({ parts, onChange, options, total }: Props) {
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-sm text-pencil">Parts</legend>
+      <legend className="mb-1 text-sm text-muted">Parts</legend>
 
       {parts.map((p, i) => (
-        <div key={p.key} className="flex flex-col gap-2 border-b border-grid pb-3">
+        <div key={p.key} className="flex flex-col gap-2 rounded-[18px] bg-white/[.03] p-2.5">
           <div className="flex items-center gap-2">
             <label className="flex w-28 shrink-0 items-center gap-1">
               <span className="sr-only">Amount of part {i + 1}</span>
-              <span className="text-pencil" aria-hidden="true">
+              <span className="text-muted" aria-hidden="true">
                 €
               </span>
               <input
@@ -77,7 +77,7 @@ function SplitEditor({ parts, onChange, options, total }: Props) {
                 type="button"
                 onClick={() => remove(p.key)}
                 aria-label={`Remove part ${i + 1}`}
-                className={`flex size-10 shrink-0 items-center justify-center rounded-md text-xl text-pencil hover:bg-grid/60 ${focusRing}`}
+                className={`press flex size-10 shrink-0 items-center justify-center rounded-xl text-xl text-muted hover:bg-raised ${focusRing}`}
               >
                 ×
               </button>
@@ -96,19 +96,19 @@ function SplitEditor({ parts, onChange, options, total }: Props) {
       ))}
 
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={add} className={`rounded px-1 text-ink underline-offset-4 hover:underline ${focusRing}`}>
+        <button type="button" onClick={add} className={`press rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-accent ${focusRing}`}>
           + Add part
         </button>
         {/* Live check: is everything assigned? */}
         <p aria-live="polite" className="text-sm">
           {left === null ? (
-            <span className="text-pencil">Enter every amount</span>
+            <span className="text-muted">Enter every amount</span>
           ) : left === 0 ? (
-            <span className="font-semibold text-ink">✓ Adds up</span>
+            <span className="font-semibold text-positive">✓ Adds up</span>
           ) : left > 0 ? (
-            <span className="text-pencil">{formatMoney(left / 100)} left to assign</span>
+            <span className="text-muted">{formatMoney(left / 100)} left to assign</span>
           ) : (
-            <span className="font-semibold text-graphite">{formatMoney(-left / 100)} too much</span>
+            <span className="font-semibold text-fg">{formatMoney(-left / 100)} too much</span>
           )}
         </p>
       </div>

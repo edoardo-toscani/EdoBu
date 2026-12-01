@@ -1,8 +1,9 @@
 // Import from N26: choose CSV files -> preview (fix categories, duplicates skipped) -> save.
 import { useState, type ChangeEvent } from 'react'
+import CategoryBadge from '../components/CategoryBadge'
 import ErrorText from '../components/ErrorText'
 import { focusRing, primaryButton } from '../components/ui'
-import { TYPE_LABELS, categoriesFor, categoryColour } from '../lib/categories'
+import { TYPE_LABELS, categoriesFor } from '../lib/categories'
 import { loadMemory, sortAll, type SortReason } from '../lib/autoSort'
 import { dayLabel, formatTransactionAmount } from '../lib/format'
 import { findExisting, saveImport } from '../lib/importer'
@@ -88,39 +89,39 @@ function ImportScreen({ categories, onImported }: Props) {
   // --- Step 1: choose files ---------------------------------------------------
   if (!preview) {
     return (
-      <div className="flex flex-col gap-5">
-        <h1 className="text-2xl font-semibold">Import from N26</h1>
+      <div className="flex flex-col gap-[14px]">
+        <h1 className="text-xl font-semibold">Import from N26</h1>
 
         {done && (
-          <div role="status" className="flex flex-col gap-2 border-b border-grid pb-5">
+          <div role="status" className="card flex flex-col gap-2 p-[18px]">
             <p className="text-lg font-semibold">Imported {plural(done.imported, 'transaction')}.</p>
             {done.uncategorized > 0 ? (
-              <p className="text-pencil">
+              <p className="text-muted">
                 {plural(done.uncategorized, 'is', 'are')} Uncategorized. Find them in{' '}
-                <a href="#/transactions" className={`rounded text-ink underline underline-offset-4 ${focusRing}`}>
+                <a href="#/transactions" className={`rounded text-accent underline underline-offset-4 ${focusRing}`}>
                   Transactions
                 </a>{' '}
                 with the category filter set to Uncategorized.
               </p>
             ) : (
-              <p className="text-pencil">Everything was sorted.</p>
+              <p className="text-muted">Everything was sorted.</p>
             )}
           </div>
         )}
 
         <label
-          className={`squared flex cursor-pointer flex-col items-center gap-3 rounded-lg border border-grid px-5 py-10 text-center focus-within:ring-2 focus-within:ring-ink/40`}
+          className={`press card flex cursor-pointer flex-col items-center gap-3 border-dashed! border-accent/30! px-5 py-10 text-center focus-within:ring-2 focus-within:ring-accent`}
         >
-          <span className="text-lg font-semibold text-ink">{busy === 'reading' ? 'Reading…' : 'Choose N26 CSV files'}</span>
-          <span className="text-pencil">You can pick several at once. Transactions already imported are skipped.</span>
+          <span className="text-lg font-semibold text-accent">{busy === 'reading' ? 'Reading…' : 'Choose N26 CSV files'}</span>
+          <span className="text-muted">You can pick several at once. Transactions already imported are skipped.</span>
           <input type="file" accept=".csv,text/csv" multiple onChange={handleFiles} disabled={!!busy} className="sr-only" />
         </label>
 
         {error && <ErrorText>{error}</ErrorText>}
 
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">How to get the file</h2>
-          <ol className="list-decimal space-y-1 pl-5 text-pencil">
+        <section className="card flex flex-col gap-2 p-[18px]">
+          <h2 className="text-base font-semibold">How to get the file</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-muted">
             <li>On a computer, log in at app.n26.com.</li>
             <li>Open Downloads and find CSV export.</li>
             <li>Pick the dates and download the CSV.</li>
@@ -142,24 +143,24 @@ function ImportScreen({ categories, onImported }: Props) {
     .filter((p) => !p.duplicate && (!onlyUncategorized || !p.categoryId))
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-[14px]">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Check before importing</h1>
+        <h1 className="text-xl font-semibold">Check before importing</h1>
         <button
           onClick={() => setPreview(null)}
           disabled={!!busy}
-          className={`shrink-0 rounded text-ink underline-offset-4 hover:underline ${focusRing}`}
+          className={`shrink-0 rounded text-accent underline-offset-4 hover:underline ${focusRing}`}
         >
           Other files
         </button>
       </div>
 
-      <section className="squared rounded-lg border border-grid px-5 py-5" aria-live="polite">
-        <p className="text-lg font-semibold text-ink">{plural(fresh.length, 'new transaction')}</p>
-        <p className="mt-1 text-pencil">
+      <section className="hero-card px-5 py-5" aria-live="polite">
+        <p className="text-2xl font-bold tracking-tight">{plural(fresh.length, 'new transaction')}</p>
+        <p className="mt-1 text-muted">
           {dayLabel(first)} – {dayLabel(last)}
         </p>
-        <ul className="mt-3 space-y-0.5 text-[13px] text-pencil">
+        <ul className="mt-3 space-y-0.5 text-[13px] text-white/75">
           <li>{sortedCount} sorted automatically</li>
           <li>{uncategorized} Uncategorized</li>
           {duplicates > 0 && <li>{plural(duplicates, 'already imported', 'already imported')}, skipped</li>}
@@ -172,7 +173,7 @@ function ImportScreen({ categories, onImported }: Props) {
             type="checkbox"
             checked={onlyUncategorized}
             onChange={(e) => setOnlyUncategorized(e.target.checked)}
-            className="size-4 accent-(--color-ink)"
+            className="size-4 accent-(--color-accent)"
           />
           Show only Uncategorized
         </label>
@@ -180,29 +181,29 @@ function ImportScreen({ categories, onImported }: Props) {
 
       {error && <ErrorText>{error}</ErrorText>}
 
-      <ul className="flex flex-col">
+      <ul className="card flex flex-col divide-y divide-line px-[18px] py-1">
         {visible.map((p) => {
           const options = categoriesFor(p.row.direction, categories)
           const category = categories.find((c) => c.id === p.categoryId)
           return (
-            <li key={p.row.importHash} className="flex flex-col gap-2 border-b border-grid py-3">
+            <li key={p.row.importHash} className="flex flex-col gap-2 py-3">
               <div className="flex items-start gap-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{p.row.merchant || p.row.description}</span>
-                  <span className="block text-[13px] text-pencil">
+                  <span className="block truncate text-sm font-medium">{p.row.merchant || p.row.description}</span>
+                  <span className="block text-[13px] text-muted">
                     {dayLabel(p.row.date)}
                     {REASON_LABELS[p.reason] && ` · ${REASON_LABELS[p.reason]}`}
                   </span>
                 </span>
-                <span className="money shrink-0 font-semibold">{formatTransactionAmount(p.row.amount, p.row.direction)}</span>
+                <span className={`money shrink-0 text-sm font-semibold ${p.row.direction === 'in' ? 'text-positive' : ''}`}>{formatTransactionAmount(p.row.amount, p.row.direction)}</span>
               </div>
               <label className="flex items-center gap-2">
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: categoryColour(category) }} aria-hidden="true" />
+                <CategoryBadge category={category} size={30} />
                 <span className="sr-only">Category for {p.row.merchant}</span>
                 <select
                   value={p.categoryId ?? ''}
                   onChange={(e) => setCategory(p.index, e.target.value)}
-                  className={`w-full rounded-md border border-grid bg-paper px-2 py-1.5 text-sm text-graphite ${focusRing}`}
+                  className={`w-full rounded-xl border border-line bg-raised px-2.5 py-1.5 text-sm text-fg ${focusRing}`}
                 >
                   <option value="">Uncategorized</option>
                   {TYPES.map((type) => {
@@ -225,14 +226,14 @@ function ImportScreen({ categories, onImported }: Props) {
       </ul>
 
       {fresh.length === 0 && (
-        <p className="squared rounded-lg border border-grid px-5 py-8 text-pencil">
+        <p className="card px-5 py-8 text-muted">
           Everything in this file is already imported. Nothing to add.
         </p>
       )}
 
       {/* Pinned above the bottom navigation */}
       {fresh.length > 0 && (
-        <div className="sticky bottom-20 bg-paper py-3">
+        <div className="sticky bottom-24 py-2">
           <button onClick={handleSave} disabled={!!busy} className={primaryButton}>
             {busy === 'saving' ? 'Importing…' : `Import ${plural(fresh.length, 'transaction')}`}
           </button>

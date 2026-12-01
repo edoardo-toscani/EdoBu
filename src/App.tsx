@@ -8,7 +8,7 @@ import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
 import Sheet from './components/Sheet'
 import TransactionForm from './components/TransactionForm'
 import { useAppLock } from './lib/appLock'
-import { fetchCategories, loadCategories } from './lib/categories'
+import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
 import { fetchGroups } from './lib/groups'
 import { useRoute } from './lib/route'
 import { loadRules, matchRule } from './lib/rules'
@@ -71,7 +71,9 @@ function LoggedIn({ email }: { email: string }) {
     // Categories first: for a new account this also creates the starting groups
     loadCategories()
       .then(async (loaded) => {
-        setGroups(await fetchGroups())
+        const loadedGroups = await fetchGroups()
+        setColourGroups(loadedGroups) // categories show their group's colour
+        setGroups(loadedGroups)
         setCategories(loaded)
       })
       .catch((e: Error) => setLoadError(e.message))
@@ -104,6 +106,7 @@ function LoggedIn({ email }: { email: string }) {
   function handleSettingsChanged(message: string) {
     Promise.all([fetchCategories(), fetchGroups()])
       .then(([fresh, freshGroups]) => {
+        setColourGroups(freshGroups)
         setCategories(fresh)
         setGroups(freshGroups)
         setVersion((v) => v + 1)
@@ -114,7 +117,7 @@ function LoggedIn({ email }: { email: string }) {
 
   if (loadError) {
     return (
-      <p role="alert" className="mx-auto max-w-md px-4 py-8 text-margin-red">
+      <p role="alert" className="mx-auto max-w-md px-4 py-8 text-danger">
         ⚠ Couldn't load your categories: {loadError}. Check your connection and reload the page.
       </p>
     )
@@ -174,7 +177,7 @@ function LoggedIn({ email }: { email: string }) {
 
       {/* Confirmation message, also read out by screen readers */}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center">
-        {toast && <p className="rounded-full bg-graphite px-4 py-2 font-semibold text-paper shadow-md">{toast}</p>}
+        {toast && <p className="rounded-full bg-fg px-4 py-2 font-semibold text-canvas shadow-md">{toast}</p>}
       </div>
     </>
   )

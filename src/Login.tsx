@@ -1,6 +1,8 @@
 // Login screen: email + password. There is no sign-up here on purpose:
 // the only account is created in the Supabase dashboard.
 import { useState, type FormEvent } from 'react'
+import ErrorText from './components/ErrorText'
+import { fieldClass, primaryButton } from './components/ui'
 import { supabase } from './lib/supabase'
 
 function Login() {
@@ -25,56 +27,47 @@ function Login() {
     setBusy(false)
   }
 
-  const inputClass =
-    'w-full rounded-md border border-grid bg-paper px-3 py-3 text-base text-graphite ' +
-    'outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/30'
-
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-8 px-4 py-8">
-      <div className="squared rounded-lg border border-grid px-5 py-8">
-        <p className="text-[40px] leading-none font-semibold text-ink">EdoBu</p>
-        <p className="mt-2 text-pencil">Where my money goes</p>
+    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-8 px-[18px] py-8">
+      {/* Brand: the EB icon and the app's promise */}
+      <div className="flex flex-col items-center gap-4 text-center">
+        <img src="/icons/icon-192.png" alt="" className="size-20 rounded-[22px] shadow-[0_12px_30px_rgb(30_58_138_/_0.45)]" />
+        <div>
+          <p className="text-3xl font-bold tracking-tight">EdoBu</p>
+          <p className="mt-1 text-muted">Where my money goes</p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Log in</h1>
+      <form onSubmit={handleSubmit} className="card flex flex-col gap-4 p-[18px]">
+        <h1 className="text-lg font-semibold">Log in</h1>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-pencil">Email</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm text-muted">Email</span>
           <input
             type="email"
             autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
+            className={fieldClass}
           />
         </label>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-pencil">Password</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm text-muted">Password</span>
           <input
             type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            className={fieldClass}
           />
         </label>
 
-        {error && (
-          <p role="alert" className="flex items-start gap-2 text-sm text-margin-red">
-            <span aria-hidden="true">⚠</span>
-            {error}
-          </p>
-        )}
+        {error && <ErrorText>{error}</ErrorText>}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-ink px-4 py-3 text-base font-semibold text-paper outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className={primaryButton}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>

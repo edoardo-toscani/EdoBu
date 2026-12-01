@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Side-by-side view of the three design directions (dev server only). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>EdoBu directions</title>
+    <style>
+      body { margin: 0; background: #E9ECF2; font-family: system-ui, sans-serif; display: flex; justify-content: center; gap: 28px; padding: 24px; flex-wrap: wrap; }
+      figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      figcaption { font-weight: 600; color: #22262E; }
+      .phone { width: 375px; height: 812px; border-radius: 36px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25); border: 8px solid #111; }
+      iframe { width: 375px; height: 812px; border: 0; display: block; }
+    </style>
+  </head>
+  <body>
+    <figure><figcaption>A · Midnight</figcaption><div class="phone"><iframe src="direction.html?d=a"></iframe></div></figure>
+    <figure><figcaption>B · Daylight</figcaption><div class="phone"><iframe src="direction.html?d=b"></iframe></div></figure>
+    <figure><figcaption>C · Editorial</figcaption><div class="phone"><iframe src="direction.html?d=c"></iframe></div></figure>
+  </body>
+</html>

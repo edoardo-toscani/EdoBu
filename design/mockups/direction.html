@@ -1,0 +1,262 @@
+<!doctype html>
+<!--
+  EdoBu design directions (Phase A mock-ups). Static, made-up numbers.
+  Open with ?d=a (Midnight), ?d=b (Daylight) or ?d=c (Editorial).
+  Only served by the dev server; not part of the app build.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>EdoBu direction</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: var(--font); background: var(--bg); color: var(--text); width: 375px; min-height: 812px; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+      .num { font-variant-numeric: tabular-nums; }
+      .wrap { padding: 18px 18px 120px; display: flex; flex-direction: column; gap: var(--gap); }
+      .top { display: flex; align-items: center; justify-content: space-between; padding-top: 6px; }
+      .hello { font-size: 13px; color: var(--muted); }
+      .hello b { display: block; font-size: 20px; color: var(--text); font-weight: 600; margin-top: 2px; }
+      .avatar { width: 38px; height: 38px; border-radius: 12px; overflow: hidden; }
+      .avatar img { width: 100%; height: 100%; display: block; }
+      .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--seg-bg); border-radius: 12px; padding: 3px; font-size: 13px; font-weight: 600; }
+      .seg span { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); }
+      .seg .on { background: var(--seg-on); color: var(--seg-on-text); box-shadow: var(--seg-shadow); }
+      .card { background: var(--card); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+      .hero { background: var(--hero-bg); color: var(--hero-text); border: var(--hero-border); position: relative; overflow: hidden; }
+      .hero .label { font-size: 13px; opacity: .75; display: flex; justify-content: space-between; }
+      .hero .big { font-size: var(--hero-size); font-weight: var(--hero-weight); letter-spacing: -0.03em; margin-top: 6px; line-height: 1; }
+      .hero .big small { font-size: .45em; opacity: .7; font-weight: 600; letter-spacing: 0; }
+      .hero .row { display: flex; gap: 10px; margin-top: 16px; }
+      .pill { flex: 1; border-radius: 14px; padding: 10px 12px; background: var(--pill-bg); }
+      .pill span { display: block; font-size: 11px; opacity: .7; }
+      .pill b { font-size: 15px; font-weight: 600; }
+      .spark { position: absolute; right: -4px; top: 18px; width: 150px; height: 60px; opacity: var(--spark-opacity); }
+      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .stat .k { font-size: 12px; color: var(--muted); }
+      .stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+      .stat .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+      .ring { width: 44px; height: 44px; float: right; margin-top: -4px; }
+      h2 { font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+      h2 a { font-size: 13px; font-weight: 500; color: var(--accent); text-decoration: none; }
+      .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+      .segbar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 3px; margin: 14px 0 12px; }
+      .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+      .legend div { display: flex; align-items: center; gap: 8px; }
+      .legend i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+      .legend span { flex: 1; }
+      .legend em { font-style: normal; color: var(--muted); }
+      .rows { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+      .catrow { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; }
+      .ico { width: 36px; height: 36px; border-radius: var(--ico-radius); display: grid; place-items: center; }
+      .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .cat-name { font-size: 14px; font-weight: 500; }
+      .bar { height: 6px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
+      .bar b { display: block; height: 100%; border-radius: 99px; }
+      .amt { font-size: 14px; font-weight: 600; text-align: right; }
+      .amt span { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+      .chart { margin-top: 12px; }
+      .tx { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .tx:last-child { border-bottom: 0; }
+      .tx .ico { width: 40px; height: 40px; }
+      .tx .t { font-size: 14px; font-weight: 500; }
+      .tx .c { font-size: 12px; color: var(--muted); margin-top: 2px; }
+      .tx .a { font-size: 14px; font-weight: 600; }
+      .tx .a.in { color: var(--positive); }
+      .day { font-size: 12px; color: var(--muted); font-weight: 500; margin: 8px 0 2px; }
+      nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; width: 351px; height: 66px; border-radius: var(--nav-radius); background: var(--nav-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: var(--nav-border); box-shadow: var(--nav-shadow); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
+      nav div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); font-weight: 500; }
+      nav div.on { color: var(--accent); }
+      nav svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      nav .add { width: 50px; height: 50px; border-radius: 17px; background: var(--add-bg); color: var(--add-text); display: grid; place-items: center; margin: 0 auto; box-shadow: var(--add-shadow); }
+      nav .add svg { width: 24px; height: 24px; stroke-width: 2.4; }
+      .tag { position: fixed; top: 8px; right: 8px; font: 600 11px/1 Inter, sans-serif; background: #000a; color: #fff; padding: 5px 8px; border-radius: 99px; z-index: 9; }
+
+      /* ---------------- A · Midnight (inspired by premium dark banking apps) ---------------- */
+      body.a {
+        --font: 'Schibsted Grotesk', sans-serif; --bg: #0A0F1E; --text: #EEF2FA; --muted: #8C97B2; --accent: #8FB0FF; --positive: #7FE0B0;
+        --card: linear-gradient(180deg, #131B33 0%, #10172C 100%); --card-border: 1px solid rgba(143,176,255,.09); --radius: 24px; --shadow: 0 10px 30px rgba(0,0,0,.35); --gap: 14px;
+        --hero-bg: radial-gradient(120% 90% at 0% 0%, #0E1424 0%, #1E3A8A 100%); --hero-text: #fff; --hero-border: 1px solid rgba(143,176,255,.25); --hero-size: 52px; --hero-weight: 700;
+        --pill-bg: rgba(255,255,255,.08); --spark-opacity: .9; --seg-bg: #121A30; --seg-on: #1E3A8A; --seg-on-text: #fff; --seg-shadow: 0 4px 12px rgba(30,58,138,.5);
+        --track: rgba(255,255,255,.06); --line: rgba(255,255,255,.06); --ico-radius: 12px;
+        --nav-bg: rgba(18,26,48,.78); --nav-border: 1px solid rgba(143,176,255,.12); --nav-radius: 24px; --nav-shadow: 0 12px 30px rgba(0,0,0,.5);
+        --add-bg: linear-gradient(135deg, #8FB0FF, #3C63E0); --add-text: #0A0F1E; --add-shadow: 0 8px 20px rgba(60,99,224,.55);
+      }
+      /* ---------------- B · Daylight (inspired by calm, light planning apps) ---------------- */
+      body.b {
+        --font: 'Inter', sans-serif; --bg: #F3F5F9; --text: #141824; --muted: #6E7687; --accent: #2747C9; --positive: #13895C;
+        --card: #FFFFFF; --card-border: 1px solid #E8EBF1; --radius: 22px; --shadow: 0 1px 2px rgba(20,24,36,.04), 0 8px 24px rgba(20,24,36,.06); --gap: 14px;
+        --hero-bg: #FFFFFF; --hero-text: #141824; --hero-border: 1px solid #E8EBF1; --hero-size: 48px; --hero-weight: 700;
+        --pill-bg: #F3F5F9; --spark-opacity: 1; --seg-bg: #E6E9F0; --seg-on: #FFFFFF; --seg-on-text: #141824; --seg-shadow: 0 1px 4px rgba(20,24,36,.12);
+        --track: #EEF0F5; --line: #EEF0F5; --ico-radius: 50%;
+        --nav-bg: rgba(255,255,255,.85); --nav-border: 1px solid #E8EBF1; --nav-radius: 24px; --nav-shadow: 0 10px 30px rgba(20,24,36,.12);
+        --add-bg: #2747C9; --add-text: #fff; --add-shadow: 0 8px 20px rgba(39,71,201,.35);
+      }
+      /* ---------------- C · Editorial (inspired by bold, type-led design) ---------------- */
+      body.c {
+        --font: 'Space Grotesk', sans-serif; --bg: #0D0D0F; --text: #F4F4F1; --muted: #8A8A86; --accent: #C8F169; --positive: #C8F169;
+        --card: transparent; --card-border: 0; --radius: 0; --shadow: none; --gap: 26px;
+        --hero-bg: transparent; --hero-text: #F4F4F1; --hero-border: 0; --hero-size: 64px; --hero-weight: 600;
+        --pill-bg: #1A1A1D; --spark-opacity: 1; --seg-bg: transparent; --seg-on: #F4F4F1; --seg-on-text: #0D0D0F; --seg-shadow: none;
+        --track: #222225; --line: #222225; --ico-radius: 10px;
+        --nav-bg: rgba(13,13,15,.92); --nav-border: 0; --nav-radius: 0; --nav-shadow: none;
+        --add-bg: #C8F169; --add-text: #0D0D0F; --add-shadow: none;
+      }
+      body.c .card { padding: 0; }
+      body.c .hero { padding: 6px 0 0; }
+      body.c section.card { border-top: 1px solid #222225; padding-top: 18px; }
+      body.c .seg { border: 1px solid #2A2A2E; }
+      body.c nav { left: 0; transform: none; bottom: 0; width: 375px; border-top: 1px solid #222225; height: 74px; }
+      body.c h2 { font-size: 13px; text-transform: none; letter-spacing: .02em; color: var(--muted); font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div class="tag" id="tag"></div>
+    <div class="wrap">
+      <div class="top">
+        <div class="hello">Good evening<b>December</b></div>
+        <div class="avatar"><img src="/icons/icon-192.png" alt="" /></div>
+      </div>
+
+      <div class="seg"><span>Week</span><span class="on">Month</span><span>Year</span></div>
+
+      <div class="card hero">
+        <svg class="spark" viewBox="0 0 150 60" id="spark"></svg>
+        <div class="label"><span>Left this month</span></div>
+        <div class="big">€275<small>,85</small></div>
+        <div class="row">
+          <div class="pill"><span>Money in</span><b>€645,00</b></div>
+          <div class="pill"><span>Money out</span><b>€369,15</b></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><svg class="ring" viewBox="0 0 44 44" id="ring"></svg><div class="k">Savings rate</div><div class="v">43%</div><div class="s">Goal 20%</div></div>
+        <div class="card stat"><div class="k">vs November</div><div class="v">↓ 12%</div><div class="s">€ 50 less spent</div></div>
+      </div>
+
+      <section class="card">
+        <h2>By group <a>Details</a></h2>
+        <div class="hint">Tap a part to see its categories</div>
+        <div class="segbar" id="segbar"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="card">
+        <h2>Where it went <a>See all</a></h2>
+        <div class="rows" id="cats"></div>
+      </section>
+
+      <section class="card">
+        <h2>Spending this month <a>Table</a></h2>
+        <svg class="chart" viewBox="0 0 339 120" id="trend"></svg>
+      </section>
+
+      <section class="card">
+        <h2>Recent <a>See all</a></h2>
+        <div id="tx"></div>
+      </section>
+    </div>
+
+    <nav>
+      <div class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></svg>Home</div>
+      <div><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>Activity</div>
+      <div><span class="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span></div>
+      <div><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 17v3h16v-3" /></svg>Import</div>
+      <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>Settings</div>
+    </nav>
+
+    <script>
+      const d = new URLSearchParams(location.search).get('d') || 'a'
+      document.body.className = d
+      document.getElementById('tag').textContent = { a: 'A · Midnight', b: 'B · Daylight', c: 'C · Editorial' }[d]
+
+      // One hue per GROUP; categories in a group share it (fixes the colour mismatch)
+      const hues = {
+        a: { leisure: '#8FB0FF', essentials: '#7FE0B0', social: '#F5A3C7', subs: '#B9A6FF', food: '#FFC27A', none: '#4A5573' },
+        b: { leisure: '#2747C9', essentials: '#13895C', social: '#C2417E', subs: '#6E4BD8', food: '#D9822B', none: '#C5CAD6' },
+        c: { leisure: '#C8F169', essentials: '#F4F4F1', social: '#FF8A65', subs: '#9AA0FF', food: '#FFD166', none: '#3A3A3E' },
+      }[d]
+      const tint = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0')
+
+      const icons = {
+        game: '<path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/>',
+        cart: '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.6 11.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 8H6"/>',
+        gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+        repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+        bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+        food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+        train: '<rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M12 3v8M8 19l-2 3M18 22l-2-3M8 15h.01M16 15h.01"/>',
+        cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+      }
+      const ico = (name, color) =>
+        `<span class="ico" style="background:${d === 'c' ? '#1A1A1D' : tint(color, d === 'a' ? 0.16 : 0.12)};color:${color}"><svg viewBox="0 0 24 24">${icons[name]}</svg></span>`
+
+      // By group
+      const groups = [
+        ['Leisure', 32, hues.leisure], ['Essentials', 22, hues.essentials], ['Shared & social', 13, hues.social],
+        ['Subscriptions', 8, hues.subs], ['Food out', 5, hues.food], ['Not sorted', 20, hues.none],
+      ]
+      document.getElementById('segbar').innerHTML = groups.map(([, p, c]) => `<b style="flex:${p};background:${c}"></b>`).join('')
+      document.getElementById('legend').innerHTML = groups.map(([n, p, c]) => `<div><i style="background:${c}"></i><span>${n}</span><em class="num">${p}%</em></div>`).join('')
+
+      // Where it went (category colour = its group's hue)
+      const cats = [
+        ['Gaming', 'game', 92.0, hues.leisure, 4], ['Groceries', 'cart', 77.8, hues.essentials, 6], ['Gifts', 'gift', 30.58, hues.social, 1],
+        ['Subscriptions', 'repeat', 29.77, hues.subs, 3], ['Shopping', 'bag', 25.94, hues.leisure, 2], ['Friends', 'users', 17.66, hues.social, 2],
+      ]
+      const eur = (n) => '€' + n.toFixed(2).replace('.', ',')
+      document.getElementById('cats').innerHTML = cats.map(([n, i, a, c, k]) => `
+        <div class="catrow">${ico(i, c)}<div><div class="cat-name">${n}</div><div class="bar"><b style="width:${(a / 92) * 100}%;background:${c}"></b></div></div>
+        <div class="amt">${eur(a)}<span>${k} payment${k > 1 ? 's' : ''}</span></div></div>`).join('')
+
+      // Spending through the month: smooth area (A, B) or thin bars (C)
+      const days = [4, 7, 65, 0, 0, 13, 0, 0, 0, 34, 50, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 29, 0, 26, 84, 8, 0, 20, 10, 5]
+      const W = 339, H = 110, max = 90
+      const pts = days.map((v, i) => [i * (W / (days.length - 1)), H - (v / max) * (H - 10)])
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim()
+      if (d === 'c') {
+        document.getElementById('trend').innerHTML = days.map((v, i) => `<rect x="${i * 11.3 + 1}" y="${H - (v / max) * (H - 10)}" width="6" height="${(v / max) * (H - 10)}" rx="1" fill="${v ? accent : '#222225'}"/><rect x="${i * 11.3 + 1}" y="${H - 1}" width="6" height="1" fill="#2A2A2E"/>`).join('')
+      } else {
+        // Spent so far (rising line) vs last month at the same day (dashed)
+        const cumulative = (list) => list.reduce((acc, v) => [...acc, (acc.at(-1) ?? 0) + v], [])
+        const now = cumulative(days)
+        const last = cumulative([12, 30, 8, 22, 0, 40, 15, 0, 60, 25, 0, 18, 33, 0, 70, 12, 0, 45, 20, 0, 9, 55, 30, 0, 14, 38, 0, 22, 41, 11])
+        const top = Math.max(now.at(-1), last.at(-1)) * 1.08
+        const xy = (v, i) => [i * (W / 29), 12 + (H - 12) - (v / top) * (H - 12)]
+        const line = (list) => list.map((v, i) => xy(v, i).join(',')).join(' ')
+        const end = xy(now.at(-1), 29)
+        document.getElementById('trend').innerHTML = `
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity=".30"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></linearGradient></defs>
+          ${[0.33, 0.66].map((f) => `<line x1="0" x2="${W}" y1="${12 + (H - 12) * f}" y2="${12 + (H - 12) * f}" stroke="var(--line)"/>`).join('')}
+          <polyline points="${line(last)}" fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="4 4"/>
+          <polygon points="0,${H} ${line(now)} ${W},${H}" fill="url(#g)"/>
+          <polyline points="${line(now)}" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="${end[0]}" cy="${end[1]}" r="5" fill="${accent}" stroke="var(--bg)" stroke-width="3"/>`
+        document.querySelector('#trend').insertAdjacentHTML('afterend',
+          `<div style="display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px"><span><b style="display:inline-block;width:14px;height:3px;background:${accent};border-radius:2px;vertical-align:middle;margin-right:6px"></b>This month €${Math.round(now.at(-1))}</span><span><b style="display:inline-block;width:14px;border-top:2px dashed var(--muted);vertical-align:middle;margin-right:6px"></b>Last month €${Math.round(last.at(-1))}</span></div>`)
+      }
+
+      // Sparkline in hero (A, B) and savings ring
+      const spark = [20, 26, 22, 30, 28, 36, 33, 42, 40, 48]
+      document.getElementById('spark').innerHTML = d === 'c' ? '' : `<polyline fill="none" stroke="${d === 'a' ? 'rgba(143,176,255,.7)' : accent}" stroke-width="2.5" stroke-linecap="round" points="${spark.map((v, i) => `${i * 16},${60 - v}`).join(' ')}"/>`
+      const r = 18, C = 2 * Math.PI * r
+      document.getElementById('ring').innerHTML = `<circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--track)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${hues.essentials}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * 0.43} ${C}" transform="rotate(-90 22 22)"/>`
+
+      // Recent transactions
+      const tx = [
+        ['Today', [['COOP', 'Groceries', 'cart', '−€4,99', hues.essentials], ['Glovo', 'Food delivery', 'food', '−€18,40', hues.food]]],
+        ['Yesterday', [['Family support', 'Income', 'cash', '+€300,00', hues.essentials, true], ['Trenord', 'Transport', 'train', '−€2,60', hues.essentials]]],
+      ]
+      document.getElementById('tx').innerHTML = tx.map(([day, list]) => `<div class="day">${day}</div>` + list.map(([t, c, i, a, col, isIn]) => `
+        <div class="tx">${ico(i, col)}<div><div class="t">${t}</div><div class="c">${c}</div></div><div class="a ${isIn ? 'in' : ''}">${a}</div></div>`).join('')).join('')
+    </script>
+  </body>
+</html>

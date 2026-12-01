@@ -1,7 +1,7 @@
 // Create or edit a spending group: name and colour, plus which categories are in it.
 import { useState, type FormEvent } from 'react'
-import { COLOUR_SLOTS, categoryColour } from '../lib/categories'
-import { deleteGroup, saveGroup } from '../lib/groups'
+import { categoryColour } from '../lib/categories'
+import { COLOUR_SLOTS, deleteGroup, saveGroup } from '../lib/groups'
 import type { Category, Group } from '../lib/types'
 import ConfirmDelete from './ConfirmDelete'
 import ErrorText from './ErrorText'
@@ -15,7 +15,7 @@ type Props = {
 }
 
 // Plain names for the 8 palette slots, so screen readers can say them
-const COLOUR_NAMES = ['Blue', 'Orange', 'Teal', 'Yellow', 'Pink', 'Green', 'Purple', 'Red']
+const COLOUR_NAMES = ['Mint', 'Blue', 'Cyan', 'Amber', 'Pink', 'Coral', 'Lavender', 'Lime']
 
 function GroupForm({ group, groups, categories, onDone }: Props) {
   const [name, setName] = useState(group?.name ?? '')
@@ -47,7 +47,7 @@ function GroupForm({ group, groups, categories, onDone }: Props) {
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-pencil">Name</span>
+        <span className="text-sm text-muted">Name</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -58,7 +58,7 @@ function GroupForm({ group, groups, categories, onDone }: Props) {
       </label>
 
       <fieldset>
-        <legend className="mb-2 text-sm text-pencil">Colour</legend>
+        <legend className="mb-2 text-sm text-muted">Colour</legend>
         <div className="flex flex-wrap gap-3">
           {COLOUR_SLOTS.map((slot, i) => (
             <button
@@ -67,7 +67,7 @@ function GroupForm({ group, groups, categories, onDone }: Props) {
               aria-label={COLOUR_NAMES[i]}
               aria-pressed={color === slot}
               onClick={() => setColor(slot)}
-              className={`size-10 rounded-full ring-offset-2 ring-offset-paper aria-pressed:ring-2 aria-pressed:ring-graphite ${focusRing}`}
+              className={`size-10 rounded-full ring-offset-2 ring-offset-canvas aria-pressed:ring-2 aria-pressed:ring-fg ${focusRing}`}
               style={{ backgroundColor: `var(--color-cat-${slot})` }}
             />
           ))}
@@ -76,20 +76,20 @@ function GroupForm({ group, groups, categories, onDone }: Props) {
 
       {group && (
         <section>
-          <h3 className="mb-2 text-sm text-pencil">Categories in this group</h3>
+          <h3 className="mb-2 text-sm text-muted">Categories in this group</h3>
           {members.length === 0 ? (
-            <p className="text-pencil">None yet.</p>
+            <p className="text-muted">None yet.</p>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {members.map((c) => (
-                <li key={c.id} className="flex items-center gap-2 rounded-full border border-grid px-3 py-1 text-sm">
+                <li key={c.id} className="flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm">
                   <span className="size-2.5 rounded-full" style={{ backgroundColor: categoryColour(c) }} aria-hidden="true" />
                   {c.name}
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[13px] text-pencil">To move a category, open it in Settings → Categories.</p>
+          <p className="mt-2 text-[13px] text-muted">To move a category, open it in Settings → Categories.</p>
         </section>
       )}
 

@@ -34,7 +34,7 @@ function RuleOffer({ offer, categories, onDone, onSkip }: Props) {
       <label className="flex flex-col gap-1">
         <span className="sr-only">Text to look for</span>
         <input value={matchText} onChange={(e) => setMatchText(e.target.value)} className={fieldClass} />
-        <span className="text-[13px] text-pencil">Shorten it if it has dates or codes, e.g. keep just the shop name.</span>
+        <span className="text-[13px] text-muted">Shorten it if it has dates or codes, e.g. keep just the shop name.</span>
       </label>
       {error && <ErrorText>{error}</ErrorText>}
       <button type="submit" disabled={busy} className={primaryButton}>

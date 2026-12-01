@@ -1,89 +1,122 @@
 @import 'tailwindcss';
 
 /*
-  Design tokens from DESIGN.md.
-  Each colour is a CSS variable, so dark mode only has to swap the values.
-  Tailwind turns `--color-ink` into classes like `text-ink` and `bg-ink`.
+  "Midnight" design tokens from DESIGN.md. EdoBu is always dark.
+  Tailwind turns `--color-accent` into classes like `text-accent` and `bg-accent`.
 */
 @theme {
   --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #fbfcfe;
-  --color-grid: #e3e9f2;
-  --color-ink: #1e3a8a;
-  --color-graphite: #22262e;
-  --color-pencil: #6b7280;
-  --color-margin-red: #c8102e;
+  --color-canvas: #0a0f1e; /* page background */
+  --color-surface: #131b33; /* cards, sheets (top of their gradient) */
+  --color-raised: #1a2442; /* inputs, chips, segmented control */
+  --color-line: rgb(143 176 255 / 0.1); /* borders, dividers, chart grid */
+  --color-fg: #eef2fa; /* main text */
+  --color-muted: #8c97b2; /* secondary text */
+  --color-accent: #8fb0ff; /* links, active states, chart line */
+  --color-accent-strong: #3c63e0; /* primary buttons */
+  --color-positive: #7fe0b0; /* money in */
+  --color-danger: #ff6b7a; /* overspending and errors only, always with icon + words */
 }
 
 /*
-  Category colours: the validated chart palette, slots 1–8.
+  Group hues, slots 1–8 (DESIGN.md). A category shows its group's hue.
   Plain variables (not in @theme), because the code uses them directly
-  (style="background-color: var(--color-cat-3)") and Tailwind only keeps
-  @theme colours that a class uses.
+  (style="background: var(--color-cat-3)") and Tailwind only keeps @theme
+  colours that a class uses.
 */
 :root {
-  --color-cat-1: #257de0;
-  --color-cat-2: #f47230;
-  --color-cat-3: #00b894;
-  --color-cat-4: #f2a600;
-  --color-cat-5: #ee7fac;
-  --color-cat-6: #008a17;
-  --color-cat-7: #6a4ce2;
-  --color-cat-8: #ec4647;
-  --color-cat-none: #b4bac4; /* grey: Uncategorized / "Other" in charts */
+  color-scheme: dark;
+  --color-cat-1: #7fe0b0; /* mint */
+  --color-cat-2: #8fb0ff; /* blue */
+  --color-cat-3: #6fd3e8; /* cyan */
+  --color-cat-4: #ffc27a; /* amber */
+  --color-cat-5: #f5a3c7; /* pink */
+  --color-cat-6: #ff9e7a; /* coral */
+  --color-cat-7: #b9a6ff; /* lavender */
+  --color-cat-8: #d4e87a; /* lime */
+  --color-cat-none: #4a5573; /* not sorted yet / Other */
 }
 
-/* Dark mode: follows the phone/computer setting */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #12161f;
-    --color-grid: #222a38;
-    --color-ink: #8fb0ff;
-    --color-graphite: #e6e9ef;
-    --color-pencil: #9aa3b2;
-    --color-margin-red: #ff6b7a;
-
-    --color-cat-1: #338ced;
-    --color-cat-2: #e76624;
-    --color-cat-3: #00a888;
-    --color-cat-4: #d28e05;
-    --color-cat-5: #e24d8b;
-    --color-cat-6: #0aac23;
-    --color-cat-7: #9887ef;
-    --color-cat-8: #eb6263;
-    --color-cat-none: #5b6474;
-  }
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* The add/edit panel slides up. Skipped when "reduce motion" is on. */
+/* A card: the basic container. Soft gradient, thin border, depth. */
+.card {
+  background: linear-gradient(180deg, #131b33 0%, #10172c 100%);
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+/* The hero card: the one bold moment, on the EB icon's gradient. */
+.hero-card {
+  background: radial-gradient(120% 90% at 0% 0%, #0e1424 0%, #1e3a8a 100%);
+  border: 1px solid rgb(143 176 255 / 0.25);
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgb(14 20 36 / 0.6);
+  color: #fff;
+}
+
+/* Primary action: gradient from light to strong blue */
+.btn-primary {
+  background: linear-gradient(135deg, #8fb0ff 0%, #3c63e0 100%);
+  color: #0a0f1e;
+  box-shadow: 0 8px 20px rgb(60 99 224 / 0.45);
+}
+
+/* Money columns line up; elsewhere numbers use normal figures (see DESIGN.md) */
+.money {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Loading placeholder: a rounded shape with a slow shimmer */
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, #1a2442 0%, #222e52 50%, #1a2442 100%);
+  background-size: 200% 100%;
+}
+
+/* ---------------- Motion (all skipped with "reduce motion") ---------------- */
 @media (prefers-reduced-motion: no-preference) {
+  /* The add/edit panel slides up with a slight spring */
   .sheet-in {
-    animation: sheet-in 180ms ease-out;
+    animation: sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  /* Bars grow from zero when a chart appears */
+  .grow {
+    animation: grow 320ms ease-out both;
+    transform-origin: left center;
+  }
+  .skeleton {
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  /* Buttons and rows shrink slightly while pressed */
+  .press {
+    transition: transform 120ms ease;
+  }
+  .press:active {
+    transform: scale(0.98);
   }
 }
 @keyframes sheet-in {
   from {
-    transform: translateY(24px);
+    transform: translateY(28px);
     opacity: 0;
   }
 }
-
-body {
-  background-color: var(--color-paper);
-  color: var(--color-graphite);
-  font-family: var(--font-sans);
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
 }
-
-/* The squared-notebook grid. Used only on the hero and empty states. */
-.squared {
-  background-image:
-    linear-gradient(var(--color-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-/* Money always uses tabular figures so columns line up */
-.money {
-  font-variant-numeric: tabular-nums;
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }

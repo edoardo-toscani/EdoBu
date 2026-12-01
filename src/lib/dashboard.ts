@@ -4,15 +4,21 @@
 import { categoryColour } from './categories'
 import { groupColour } from './groups'
 import { expandSplits } from './splits'
+import { todayISO } from './format'
 import { bucketIndex, buckets, daysBetween, fromISODate, isCurrentPeriod, shiftPeriod, type Period } from './period'
 import type { Category, Group, Transaction } from './types'
 
-export type Slice = { key: string; name: string; colour: string; amount: number }
+/** One row of "Where it went": a category (or "Other"), its total and how many payments. */
+export type Slice = { key: string; name: string; colour: string; amount: number; count: number; category?: Category }
 
 /** One part of the groups bar: one of my groups, "No group" or "Not sorted yet". */
 export type GroupPart = { key: string; name: string; colour: string; amount: number }
 
-export type TrendPoint = { index: number; label: string; tooltip: string; amount: number }
+/**
+ * One point of the "spent so far" line: running total of this period (null after
+ * today, so the line stops at today) and of the previous period at the same point.
+ */
+export type TrendPoint = { index: number; label: string; tooltip: string; amount: number; soFar: number | null; previousSoFar: number }
 
 export type Dashboard = {
   moneyIn: number
@@ -53,6 +59,7 @@ export function buildDashboard(
   let outCents = 0
   let incomeCents = 0
   const perCategory = new Map<string, number>()
+  const perCategoryCount = new Map<string, number>()
   const perGroup = new Map<string, number>() // group id, 'none' or 'uncategorized' -> cents
   const addToGroup = (key: string, cents: number) => perGroup.set(key, (perGroup.get(key) ?? 0) + cents)
   const trend = points.map(() => 0)
@@ -72,6 +79,7 @@ export function buildDashboard(
     trend[bucketIndex(period, t.date)] += cents
     if (category) {
       perCategory.set(category.id, (perCategory.get(category.id) ?? 0) + cents)
+      perCategoryCount.set(category.id, (perCategoryCount.get(category.id) ?? 0) + 1)
       addToGroup(category.group_id ?? 'none', cents)
     } else {
       addToGroup('uncategorized', cents)
@@ -82,12 +90,14 @@ export function buildDashboard(
   const sorted = [...perCategory.entries()].sort((a, b) => b[1] - a[1])
   const slices: Slice[] = sorted.slice(0, MAX_CATEGORY_BARS).map(([id, cents]) => {
     const category = byId.get(id)!
-    return { key: id, name: category.name, colour: categoryColour(category), amount: cents / 100 }
+    const count = perCategoryCount.get(id) ?? 0
+    return { key: id, name: category.name, colour: categoryColour(category), amount: cents / 100, count, category }
   })
-  const restCents = sorted.slice(MAX_CATEGORY_BARS).reduce((sum, [, cents]) => sum + cents, 0)
+  const rest = sorted.slice(MAX_CATEGORY_BARS)
+  const restCents = rest.reduce((sum, [, cents]) => sum + cents, 0)
   if (restCents > 0) {
-    const count = sorted.length - MAX_CATEGORY_BARS
-    slices.push({ key: 'other', name: `Other (${count} more)`, colour: 'var(--color-cat-none)', amount: restCents / 100 })
+    const count = rest.reduce((sum, [id]) => sum + (perCategoryCount.get(id) ?? 0), 0)
+    slices.push({ key: 'other', name: `Other (${rest.length} more)`, colour: 'var(--color-cat-none)', amount: restCents / 100, count })
   }
 
   // Groups bar: my groups largest first, then the two "leftover" parts at the end
@@ -97,7 +107,7 @@ export function buildDashboard(
     .sort((a, b) => b.amount - a.amount)
   const none = (perGroup.get('none') ?? 0) / 100
   const unsorted = (perGroup.get('uncategorized') ?? 0) / 100
-  if (none > 0) groups.push({ key: 'none', name: 'No group', colour: 'var(--color-pencil)', amount: none })
+  if (none > 0) groups.push({ key: 'none', name: 'No group', colour: 'var(--color-muted)', amount: none })
   if (unsorted > 0) groups.push({ key: 'uncategorized', name: 'Not sorted yet', colour: 'var(--color-cat-none)', amount: unsorted })
 
   const left = (inCents - outCents) / 100
@@ -112,7 +122,7 @@ export function buildDashboard(
     categories: slices,
     uncategorized: unsorted,
     groups,
-    trend: points.map((p, i) => ({ ...p, amount: trend[i] / 100 })),
+    trend: runningTotals(period, points, trend, previousRows, byId),
     comparison: compare(period, outCents, previousRows, byId),
   }
 }
@@ -142,4 +152,37 @@ function compare(period: Period, outCents: number, previousRows: Transaction[], 
     change: previousCents > 0 ? (outCents - previousCents) / previousCents : null,
     samePoint,
   }
+}
+
+/**
+ * Running totals for the "spent so far" line: this period up to today, and the
+ * previous period over the whole length (the dashed comparison line).
+ */
+function runningTotals(
+  period: Period,
+  points: ReturnType<typeof buckets>,
+  perBucket: number[],
+  previousRows: Transaction[],
+  byId: Map<string, Category>,
+): TrendPoint[] {
+  const previous = shiftPeriod(period, -1)
+  const previousPerBucket = buckets(previous).map(() => 0)
+  for (const t of previousRows) {
+    if (isSpending(t, byId)) previousPerBucket[bucketIndex(previous, t.date)] += Math.round(t.amount * 100)
+  }
+  // For the period we're in, the line stops at today
+  const lastIndex = isCurrentPeriod(period) ? bucketIndex(period, todayISO()) : points.length - 1
+
+  let soFar = 0
+  let previousSoFar = 0
+  return points.map((p, i) => {
+    soFar += perBucket[i]
+    previousSoFar += previousPerBucket[i] ?? 0 // a shorter previous month just stays flat at the end
+    return {
+      ...p,
+      amount: perBucket[i] / 100,
+      soFar: i <= lastIndex ? soFar / 100 : null,
+      previousSoFar: previousSoFar / 100,
+    }
+  })
 }

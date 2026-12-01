@@ -2,7 +2,7 @@
 import { seedStartingGroups } from './groups'
 import { seedStartingRules } from './rules'
 import { supabase } from './supabase'
-import type { Category, CategoryType, Direction } from './types'
+import type { Category, CategoryType, Direction, Group } from './types'
 
 const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
   // Expense
@@ -75,7 +75,7 @@ function sortCategories(list: Category[]): Category[] {
 
 // --- Creating, editing, deleting -------------------------------------------
 
-export type CategoryFields = { name: string; type: CategoryType; color: string; group_id: string | null }
+export type CategoryFields = { name: string; type: CategoryType; icon: string; group_id: string | null }
 
 /** Turns database errors into plain sentences. */
 function explain(error: { code?: string; message: string }, fields: CategoryFields): string {
@@ -105,12 +105,6 @@ export async function countUsage(id: string): Promise<{ transactions: number; ru
     supabase.from('rules').select('id', { count: 'exact', head: true }).eq('category_id', id),
   ])
   return { transactions: t.count ?? 0, rules: r.count ?? 0 }
-}
-
-/** For a new category: the chart colour slot that is used the least so far. */
-export function leastUsedColour(categories: Category[]): string {
-  const uses = COLOUR_SLOTS.map((slot) => categories.filter((c) => c.color === slot).length)
-  return COLOUR_SLOTS[uses.indexOf(Math.min(...uses))]
 }
 
 // --- Helpers ----------------------------------------------------------------
@@ -144,7 +138,23 @@ export const TYPE_HINTS: Record<CategoryType, string> = {
   held: 'Money I collect or pass on for others. Not counted as income or spending.',
 }
 
-/** CSS colour for a category's dot (grey when there's no category). */
+// --- Colours: a category shows its group's hue (DESIGN.md "Colour follows the group") ---
+
+/** Group id -> colour slot, kept up to date by the app whenever groups load. */
+let groupSlot = new Map<string, string>()
+
+export function setColourGroups(groups: Group[]): void {
+  groupSlot = new Map(groups.filter((g) => g.color).map((g) => [g.id, g.color!]))
+}
+
+/**
+ * CSS colour for a category: its group's hue; for categories without a group,
+ * green for money coming in and grey for everything else.
+ */
 export function categoryColour(category: Category | undefined): string {
-  return category?.color ? `var(--color-cat-${category.color})` : 'var(--color-cat-none)'
+  if (!category) return 'var(--color-cat-none)' // not sorted yet
+  const slot = category.group_id ? groupSlot.get(category.group_id) : undefined
+  if (slot) return `var(--color-cat-${slot})`
+  if (category.type === 'income' || category.type === 'reimbursement') return 'var(--color-positive)'
+  return 'var(--color-muted)'
 }
