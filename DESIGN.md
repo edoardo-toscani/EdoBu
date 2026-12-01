@@ -1,6 +1,6 @@
 # EdoBu — Design guide
 
-*v1.0 "Midnight" — chosen by Edoardo, 1 Dec 2026. Replaces the v0.1 "squared notebook" draft.*
+*v1.0 "Midnight" — chosen by Edoardo, 1 Dec 2026. Replaces the v0.1 "squared notebook" draft. Updated 1 Dec 2026 with navigation and phases B–H.*
 *Reference mock-up: `design/mockups/direction.html?d=a` (open via the dev server).*
 
 ## Concept: Midnight
@@ -64,12 +64,23 @@ Icon badges use the hue at 16% opacity as background and the full hue for the ic
 - Bottom navigation: a floating pill (radius 24px, blurred `surface` at 78%), 14px from the screen edges; the **+** button is a raised gradient square (radius 17px) in the middle — still the most prominent control.
 - Mobile-first, 18px side padding. Desktop: same screens, two columns, max ~1100px.
 
+## Navigation
+
+- **Bottom tabs** (daily use): Home · Activity · **+** · Plan · Insights. Heroicons, outline when inactive, solid when active.
+- **Slide-in menu** (the EB button, top left of every screen): Money (Budgets and goal, Trends, Bank connection, To review, Import from N26) · Organise (Categories, Groups, Rules) · Account (Notifications, Fingerprint lock, Log out). Each item has a tinted icon badge.
+- **Banners on Home**, only when there's something to act on: payments to review, N26 access ending, a subscription that changed price, last month's review (first week of a month).
+
 ## Charts
 
 - **Where it went:** one row per category — icon badge, name, a thin rounded progress bar in the group's hue, amount and number of payments on the right. Largest first, top 7 + "Other".
 - **By group:** one segmented bar (rounded, 3px gaps) plus a two-column legend with percentages.
 - **Spending over the period:** cumulative "spent so far" line in `accent` with a soft gradient fill, and the previous period as a dashed `muted` line, so it's clear whether I'm ahead or behind. Tap/hover shows the value.
-- Every chart has "Show as table". Tapping a bar or row will open its details (Phase B).
+- **Forecast:** in the month I'm in, a dotted `accent` line continues the spending line from today to where the month is likely to end.
+- **Calendar:** the month as a 7-column grid (Monday first); each day shaded in `accent` by how much I spent (darker = more). Future days have a dashed outline and dots: green for income expected, amber for a subscription due.
+- **Cash flow:** money in on the left → a white middle bar → groups and what's left/saved on the right; band thickness = amount. Expected income is striped; "From savings" (when I overspent) is amber. Drawn as SVG, labels with a dark outline.
+- **Trends:** stacked monthly bars (group hues; categories inside a group differ by strength), money in as a dotted `positive` line, the running month paler. Rows with a small sparkline and "last month ↑/↓ %".
+- **Month in Review:** full-screen pages swiped like a story, progress bars at the top, one idea per page, the first page on the hero gradient.
+- Every chart has "Show as table". Tapping a bar, row, day or month opens what's behind it.
 - Labels and numbers use `fg` / `muted`, never the series colour. Light grid lines only.
 
 ## Motion
@@ -91,6 +102,8 @@ No blank moments: while data loads, show **skeletons** — rounded `raised` shap
 - Buttons say exactly what happens; the confirmation uses the same word ("Save" → "Saved").
 - Empty states tell me what to do: "No transactions yet. Add one or import your N26 export."
 - Errors say what went wrong and how to fix it, with no apologies.
+- **Notifications:** one at a time, never a pile (a newer one replaces the older). The title says what happened ("3 new payments, 1 to review"), the text says what to do or adds the rest. Nothing new, nothing sent.
+- **Security explanations:** say what can't happen ("can't move money") before what can.
 
 ## Quality floor
 
