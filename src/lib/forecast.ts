@@ -4,12 +4,11 @@
 // "Usual daily spending" comes from the last 3 months, leaving out subscriptions
 // (counted separately, on their due day) and big one-off payments (€150+), so one
 // new phone doesn't make every day look expensive.
-import { normalizeText } from './autoSort'
 import { isSpending } from './dashboard'
 import type { ExpectedStatus } from './expectedIncome'
 import { toISODate } from './format'
 import { expandSplits } from './splits'
-import type { Subscription } from './subscriptions'
+import { shopKey, type Subscription } from './subscriptions'
 import type { Category, Transaction } from './types'
 
 const BIG_ONE_OFF = 150 // € — payments this big are left out of the daily pace
@@ -61,8 +60,17 @@ export function buildForecast(input: Input): Forecast {
 
   // Subscriptions not paid yet this month and due before it ends (a late one counts as due tomorrow)
   const tomorrow = toISODate(new Date(year, month, todayDay + 1))
+  // Already paid this month? Also when I added it by hand (shop in the note, or
+  // same category) at about the same price, or the bank names the shop differently.
+  const paidThisMonth = (s: Subscription) =>
+    monthRows.some(
+      (t) =>
+        t.direction === 'out' &&
+        Math.abs(t.amount - s.amount) <= s.amount * 0.15 &&
+        ((t.merchant && shopKey(t.merchant) === s.key) || (t.note && shopKey(t.note) === s.key) || (!!t.category_id && t.category_id === s.categoryId)),
+    )
   const upcoming: UpcomingSubscription[] = subscriptions
-    .filter((s) => s.last < monthStart && s.next <= monthEnd && daysLeft > 0)
+    .filter((s) => s.last < monthStart && s.next <= monthEnd && daysLeft > 0 && !paidThisMonth(s))
     .map((s) => ({ name: s.name, amount: s.amount, date: s.next > todayISO ? s.next : tomorrow }))
     .sort((a, b) => a.date.localeCompare(b.date))
   const upcomingCents = upcoming.reduce((sum, s) => sum + cents(s.amount), 0)
@@ -71,7 +79,7 @@ export function buildForecast(input: Input): Forecast {
   const subscriptionShops = new Set(subscriptions.map((s) => s.key))
   const everyday = (rows: Transaction[]) =>
     expandSplits(rows).filter(
-      (t) => isSpending(t, byId) && t.amount < BIG_ONE_OFF && !(t.merchant && subscriptionShops.has(normalizeText(t.merchant))),
+      (t) => isSpending(t, byId) && t.amount < BIG_ONE_OFF && !(t.merchant && subscriptionShops.has(shopKey(t.merchant))),
     )
   const history = everyday(historyRows)
   const firstDay = historyRows.reduce((min, t) => (t.date < min ? t.date : min), monthStart)

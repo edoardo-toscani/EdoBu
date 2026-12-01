@@ -7,7 +7,7 @@ import { supabase } from './supabase'
 import type { Transaction } from './types'
 
 export type Subscription = {
-  key: string // shop name, cleaned (also what "Not a subscription" remembers)
+  key: string // the shop's main name, cleaned (also what "Not a subscription" remembers), see shopKey
   name: string // shop name as the bank shows it
   amount: number // typical monthly price (the median of the payments)
   payments: Transaction[] // newest first
@@ -23,6 +23,14 @@ const STEADY = 0.15 // each payment within ±15% of the usual price
 const STILL_ACTIVE_DAYS = 45 // stopped if nothing came for longer than this
 
 const day = 86_400_000
+
+/**
+ * The shop's main name: the first word, cleaned. The CSV export and the bank sync
+ * name the same shop differently ("ILIAD ITALIA" vs "Iliad"), so both count as "iliad".
+ */
+export function shopKey(merchant: string): string {
+  return normalizeText(merchant).split(' ')[0] ?? ''
+}
 const toDate = (iso: string) => new Date(`${iso}T00:00:00`)
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const median = (values: number[]) => {
@@ -38,10 +46,11 @@ const median = (values: number[]) => {
  */
 export function detectSubscriptions(transactions: Transaction[], hidden: string[] = [], today = new Date()): Subscription[] {
   const byShop = new Map<string, Transaction[]>()
+  const hiddenShops = new Set(hidden.map(shopKey))
   for (const t of transactions) {
     if (t.direction !== 'out' || !t.merchant) continue
-    const key = normalizeText(t.merchant)
-    if (key.length < 3 || hidden.includes(key)) continue
+    const key = shopKey(t.merchant)
+    if (key.length < 3 || hiddenShops.has(key)) continue
     byShop.set(key, [...(byShop.get(key) ?? []), t])
   }
 
