@@ -26,8 +26,20 @@ export function expandSplits(rows: Transaction[]): Transaction[] {
   return rows.flatMap((t) =>
     t.splits.length === 0
       ? [t]
-      : t.splits.map((s) => ({ ...t, id: `${t.id}:${s.id}`, amount: s.amount, category_id: s.category_id, splits: [] })),
+      : t.splits.map((s) => ({
+          ...t,
+          id: `${t.id}:${s.id}`, // "transaction id:part id"; originalId() gets the transaction back
+          amount: s.amount,
+          category_id: s.category_id,
+          note: s.note ?? t.note, // a part's own note, e.g. "Gift for Romane"
+          splits: [],
+        })),
   )
+}
+
+/** The transaction an entry comes from (split parts have ids like "transaction:part"). */
+export function originalId(id: string): string {
+  return id.split(':')[0]
 }
 
 /** Category ids a transaction counts under: its own, or its parts'. null = unsorted. */

@@ -12,13 +12,17 @@ import type { Category, Direction, Rule } from './types'
 
 export type SortReason = 'file' | 'rule' | 'memory' | 'none'
 
-/** Memory key: direction + shop name without numbers or punctuation, e.g. "out|uber eats pending". */
-function memoryKey(direction: Direction, merchant: string): string {
-  const name = merchant
+/** Lower case, letters only: "GLOVO*Order 123" -> "glovo order". Shared with quick-add suggestions. */
+export function normalizeText(text: string): string {
+  return text
     .toLowerCase()
     .replace(/[^a-zà-ÿ]+/g, ' ')
     .trim()
-  return `${direction}|${name}`
+}
+
+/** Memory key: direction + shop name without numbers or punctuation, e.g. "out|uber eats pending". */
+function memoryKey(direction: Direction, merchant: string): string {
+  return `${direction}|${normalizeText(merchant)}`
 }
 
 export type Memory = Map<string, string> // memory key -> category id

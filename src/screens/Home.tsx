@@ -6,16 +6,18 @@ import { Suspense, lazy, useState, type ReactNode } from 'react'
 import CategoryRows from '../components/charts/CategoryRows'
 import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
+import DrillSheet from '../components/DrillSheet'
 import ErrorText from '../components/ErrorText'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { focusRing } from '../components/ui'
-import { buildDashboard } from '../lib/dashboard'
+import { buildDashboard, type Slice } from '../lib/dashboard'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, formatSigned } from '../lib/format'
 import {
   KIND_LABELS,
   PERIOD_KINDS,
+  bucketIndex,
   isCurrentPeriod,
   moveDate,
   periodContaining,
@@ -30,6 +32,7 @@ import {
   type PeriodKind,
 } from '../lib/period'
 import type { Category, Group, Transaction } from '../lib/types'
+import { originalId } from '../lib/splits'
 import { useCountUp } from '../lib/useCountUp'
 
 // The chart library is big, so the trend chart loads separately, after the screen
@@ -41,7 +44,7 @@ function ChartSlot({ height, children }: { height: number; children: ReactNode }
   return <Suspense fallback={<SkeletonBlock className="w-full" />}>{<div style={{ minHeight: height }}>{children}</div>}</Suspense>
 }
 
-type Props = { categories: Category[]; groups: Group[]; version: number; onEdit: (t: Transaction) => void }
+type Props = { categories: Category[]; groups: Group[]; version: number; onOpen: (t: Transaction) => void }
 
 const RECENT_COUNT = 8
 
@@ -90,7 +93,10 @@ function SavingsRing({ rate }: { rate: number }) {
   )
 }
 
-function Home({ categories, groups, version, onEdit }: Props) {
+/** What a drill-down sheet shows */
+type Drill = { title: string; subtitle: string; entries: Transaction[]; extra?: ReactNode }
+
+function Home({ categories, groups, version, onOpen }: Props) {
   // What I'm looking at = a kind (week/month/year) + a date I've moved to (the "anchor").
   // Switching kind keeps the anchor: May -> Year -> Month brings me back to May.
   const [kind, setKind] = useState<PeriodKind>(rememberedKind)
@@ -112,6 +118,43 @@ function Home({ categories, groups, version, onEdit }: Props) {
   const isCurrent = isCurrentPeriod(period)
   const phrase = periodPhrase(period)
   const previousLabel = previousName(period, d.comparison.samePoint)
+
+  // ---- Drill-downs: tap a group, a category or a day to see what's behind it ----
+  const [drill, setDrill] = useState<Drill | null>(null)
+  const [openGroup, setOpenGroup] = useState<string | null>(null) // group expanded in "By group"
+  const [showAllCategories, setShowAllCategories] = useState(false) // "Other (n more)" expanded
+  const byId = new Map((thisPeriod.rows ?? []).map((t) => [t.id, t]))
+  const periodName = periodLabel(period)
+
+  /** Opening a payment from a drill-down: open its transaction (the whole thing, if it's a split part) */
+  function openEntry(entry: Transaction) {
+    const transaction = byId.get(originalId(entry.id))
+    setDrill(null)
+    if (transaction) onOpen(transaction)
+  }
+
+  function drillCategory(slice: Slice) {
+    if (slice.key === 'other') return setShowAllCategories(true)
+    setDrill({ title: slice.name, subtitle: periodName, entries: d.spending.filter((e) => e.category_id === slice.key) })
+  }
+
+  function selectGroup(key: string) {
+    if (key === 'uncategorized') {
+      return setDrill({ title: 'Not sorted yet', subtitle: periodName, entries: d.spending.filter((e) => !e.category_id) })
+    }
+    setOpenGroup(openGroup === key ? null : key)
+  }
+
+  function drillPoint(index: number) {
+    const point = d.trend[index]
+    if (!point) return
+    setDrill({ title: point.tooltip, subtitle: 'Spent', entries: d.spending.filter((e) => bucketIndex(period, e.date) === index) })
+  }
+
+  const openGroupPart = d.groups.find((g) => g.key === openGroup)
+  const groupCategories = openGroupPart
+    ? d.allCategories.filter((s) => (openGroup === 'none' ? !s.category?.group_id : s.category?.group_id === openGroup))
+    : []
 
   function changeKind(next: PeriodKind) {
     rememberKind(next)
@@ -271,7 +314,22 @@ function Home({ categories, groups, version, onEdit }: Props) {
                     </>
                   )
                 }
-                chart={<GroupBar parts={d.groups} />}
+                chart={
+                  <div className="flex flex-col gap-3">
+                    <GroupBar parts={d.groups} selected={openGroupPart?.key ?? null} onSelect={selectGroup} />
+                    {openGroupPart ? (
+                      <div className="border-t border-line pt-3">
+                        <p className="mb-1 flex justify-between text-xs font-medium text-muted">
+                          <span>{openGroupPart.name}</span>
+                          <span>{formatMoney(openGroupPart.amount)}</span>
+                        </p>
+                        <CategoryRows slices={groupCategories} onSelect={drillCategory} />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted">Tap a group to see its categories</p>
+                    )}
+                  </div>
+                }
                 tableHeading="Group"
                 table={d.groups.map((g) => ({
                   label: g.name,
@@ -282,7 +340,19 @@ function Home({ categories, groups, version, onEdit }: Props) {
 
               <ChartSection
                 title="Where it went"
-                chart={<CategoryRows slices={d.categories} />}
+                chart={
+                  <div className="flex flex-col gap-2">
+                    <CategoryRows slices={showAllCategories ? d.allCategories : d.categories} onSelect={drillCategory} />
+                    {showAllCategories && d.allCategories.length > d.categories.length - 1 && (
+                      <button
+                        onClick={() => setShowAllCategories(false)}
+                        className={`self-start rounded text-[13px] font-medium text-accent ${focusRing}`}
+                      >
+                        Show fewer
+                      </button>
+                    )}
+                  </div>
+                }
                 tableHeading="Category"
                 table={d.categories.map((s) => ({ label: s.name, amount: s.amount }))}
               />
@@ -292,7 +362,7 @@ function Home({ categories, groups, version, onEdit }: Props) {
                 subtitle={`So far, against ${previousLabel}`}
                 chart={
                   <ChartSlot height={176}>
-                    <TrendChart points={d.trend} kind={period.kind} previousName={previousLabel} />
+                    <TrendChart points={d.trend} kind={period.kind} previousName={previousLabel} onSelect={drillPoint} />
                   </ChartSlot>
                 }
                 tableHeading={period.kind === 'year' ? 'Month' : 'Day'}
@@ -319,10 +389,22 @@ function Home({ categories, groups, version, onEdit }: Props) {
           {loading && <SkeletonRows count={5} />}
           {thisPeriod.rows && thisPeriod.rows.length === 0 && <p className="text-muted">No transactions {phrase}.</p>}
           {thisPeriod.rows && thisPeriod.rows.length > 0 && (
-            <TransactionList rows={thisPeriod.rows.slice(0, RECENT_COUNT)} categories={categories} onEdit={onEdit} />
+            <TransactionList rows={thisPeriod.rows.slice(0, RECENT_COUNT)} categories={categories} onOpen={onOpen} />
           )}
         </section>
       </div>
+
+      {drill && (
+        <DrillSheet
+          title={drill.title}
+          subtitle={drill.subtitle}
+          entries={drill.entries}
+          categories={categories}
+          extra={drill.extra}
+          onOpen={openEntry}
+          onClose={() => setDrill(null)}
+        />
+      )}
     </div>
   )
 }

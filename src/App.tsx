@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav'
 import LockScreen from './components/LockScreen'
 import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
 import Sheet from './components/Sheet'
+import TransactionDetail from './components/TransactionDetail'
 import TransactionForm from './components/TransactionForm'
 import { useAppLock } from './lib/appLock'
 import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
@@ -61,7 +62,8 @@ function LoggedIn({ email }: { email: string }) {
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [groups, setGroups] = useState<Group[] | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [editing, setEditing] = useState<Transaction | 'new' | null>(null) // what the panel shows
+  const [viewing, setViewing] = useState<Transaction | null>(null) // transaction detail open
+  const [editing, setEditing] = useState<Transaction | 'new' | null>(null) // what the edit panel shows
   const [version, setVersion] = useState(0) // goes up after each change so lists reload
   const [toast, setToast] = useState('') // short confirmation, e.g. "Saved"
   const [ruleOffer, setRuleOffer] = useState<RuleOfferInfo | null>(null) // "Always put X in Y?"
@@ -87,6 +89,7 @@ function LoggedIn({ email }: { email: string }) {
   }, [toast])
 
   const closeSheet = useCallback(() => setEditing(null), [])
+  const closeDetail = useCallback(() => setViewing(null), [])
 
   function handleDone(message: string, offer?: RuleOfferInfo) {
     setEditing(null)
@@ -124,7 +127,8 @@ function LoggedIn({ email }: { email: string }) {
   }
   if (!categories || !groups) return null
 
-  const screenProps = { categories, version, onEdit: setEditing }
+  // Tapping a transaction anywhere opens its detail view; Edit there opens the form
+  const screenProps = { categories, version, onOpen: setViewing }
 
   return (
     <>
@@ -150,6 +154,20 @@ function LoggedIn({ email }: { email: string }) {
       </main>
 
       <BottomNav route={route} onAdd={() => setEditing('new')} />
+
+      {viewing && (
+        <TransactionDetail
+          key={viewing.id}
+          transaction={viewing}
+          categories={categories}
+          onOpen={setViewing}
+          onEdit={(t) => {
+            setViewing(null)
+            setEditing(t)
+          }}
+          onClose={closeDetail}
+        />
+      )}
 
       {editing && (
         <Sheet title={editing === 'new' ? 'Add transaction' : 'Edit transaction'} onClose={closeSheet}>

@@ -1,12 +1,15 @@
-// Add or edit one transaction. Built for speed on the phone:
-// amount is focused straight away, today's date is pre-filled, one tap picks a category.
+// Add or edit one transaction. Built for speed on the phone: amount is focused
+// straight away, today's date is pre-filled, my most-used categories come first,
+// and typing a note can pick the category for me (from my rules and history).
 // A transaction can also be split into parts with different categories (e.g. one Amazon order).
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { categoriesFor } from '../lib/categories'
 import { amountForInput, parseAmount, todayISO } from '../lib/format'
+import { loadRules } from '../lib/rules'
 import { remainingCents, saveSplits, type PartDraft } from '../lib/splits'
+import { loadQuickAddHints, suggestCategory, type QuickAddHints } from '../lib/suggest'
 import { supabase } from '../lib/supabase'
-import type { Category, Direction, Transaction } from '../lib/types'
+import type { Category, Direction, Rule, Transaction } from '../lib/types'
 import CategoryBadge from './CategoryBadge'
 import ConfirmDelete from './ConfirmDelete'
 import ErrorText from './ErrorText'
@@ -42,7 +45,37 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
       : [],
   )
 
-  const options = categoriesFor(direction, categories)
+  // ---- Quick add: most-used categories first, and a suggestion from the note ----
+  const [hints, setHints] = useState<QuickAddHints | null>(null)
+  const [rules, setRules] = useState<Rule[]>([])
+  const [suggested, setSuggested] = useState(false) // the category was picked from the note
+  const pickedByHand = useRef(transaction !== null) // when editing, never override my choice
+
+  useEffect(() => {
+    // Nice to have: if these can't load, the form still works exactly as before
+    loadQuickAddHints().then(setHints).catch(() => {})
+    loadRules().then(setRules).catch(() => {})
+  }, [])
+
+  const usage = hints?.usage ?? new Map<string, number>()
+  const options = [...categoriesFor(direction, categories)].sort(
+    (a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0), // stable: equal counts keep A–Z order
+  )
+
+  function changeNote(text: string) {
+    setNote(text)
+    if (pickedByHand.current || !hints) return
+    const id = suggestCategory(text, direction, hints, rules)
+    const fits = id && options.some((c) => c.id === id)
+    setCategoryId(fits ? id : null)
+    setSuggested(!!fits)
+  }
+
+  function pickCategory(id: string) {
+    pickedByHand.current = true
+    setSuggested(false)
+    setCategoryId(categoryId === id ? null : id)
+  }
 
   /** Start splitting: part 1 = the whole amount in the current category, part 2 empty. */
   function startSplit() {
@@ -158,13 +191,24 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
         </span>
       </label>
 
+      {/* Note: typing it can pick the category (rules + my history) */}
+      <label className="flex flex-col gap-1">
+        <span className="text-sm text-muted">Note (optional)</span>
+        <input
+          value={note}
+          onChange={(e) => changeNote(e.target.value)}
+          placeholder="e.g. Esselunga, pizza with Marco"
+          className={fieldClass}
+        />
+      </label>
+
       {splitting ? (
         <>
           <SplitEditor parts={parts} onChange={setParts} options={options} total={parseAmount(amountText)} />
           <button
             type="button"
             onClick={removeSplit}
-            className="self-start rounded px-1 text-sm text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/40"
+            className={`press self-start rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-accent ${focusRing}`}
           >
             Remove split
           </button>
@@ -173,14 +217,19 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
         <>
           {/* Category: one tap */}
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-muted">Category</legend>
+            <legend className="mb-1 flex w-full items-center justify-between text-sm text-muted">
+              <span>Category</span>
+              {suggested && (
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">Suggested from your note</span>
+              )}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {options.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   aria-pressed={categoryId === c.id}
-                  onClick={() => setCategoryId(categoryId === c.id ? null : c.id)}
+                  onClick={() => pickCategory(c.id)}
                   className={`press flex items-center gap-2 rounded-full border border-transparent bg-raised py-1 pr-3 pl-1 text-sm text-fg aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:font-semibold aria-pressed:text-accent ${focusRing}`}
                 >
                   <CategoryBadge category={c} size={26} />
@@ -193,22 +242,18 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
           <button
             type="button"
             onClick={startSplit}
-            className="self-start rounded px-1 text-sm text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/40"
+            className={`press self-start rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-accent ${focusRing}`}
           >
             Split into categories
           </button>
         </>
       )}
 
-      {/* Date and note */}
-      <div className="grid grid-cols-[auto_1fr] gap-3">
+      {/* Date */}
+      <div>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Date</span>
           <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Note (optional)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Pizza with Marco" className={fieldClass} />
         </label>
       </div>
 

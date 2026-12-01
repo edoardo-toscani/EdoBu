@@ -8,10 +8,10 @@ import { rowButton } from './ui'
 type Props = {
   rows: Transaction[] // already sorted newest first
   categories: Category[]
-  onEdit: (t: Transaction) => void
+  onOpen: (t: Transaction) => void
 }
 
-function TransactionList({ rows, categories, onEdit }: Props) {
+function TransactionList({ rows, categories, onOpen }: Props) {
   const categoryById = new Map(categories.map((c) => [c.id, c]))
 
   // Group consecutive rows that share a date
@@ -41,7 +41,7 @@ function TransactionList({ rows, categories, onEdit }: Props) {
               const title = t.note || t.merchant || t.description || categoryName
               return (
                 <li key={t.id}>
-                  <button onClick={() => onEdit(t)} className={rowButton}>
+                  <button onClick={() => onOpen(t)} className={rowButton}>
                     <CategoryBadge category={category} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{title}</span>

@@ -1,25 +1,31 @@
-// All transactions for one month, grouped by day, with search and a category filter.
+// Transactions for one month, or all time, grouped by day, with search and a category
+// filter. A summary line adds up whatever is showing.
 import { useState } from 'react'
 import ErrorText from '../components/ErrorText'
 import { SkeletonRows } from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { fieldClass, focusRing } from '../components/ui'
 import { TYPE_LABELS } from '../lib/categories'
-import { useMonthTransactions } from '../lib/data'
+import { useRangeTransactions } from '../lib/data'
 import { categoryIdsOf } from '../lib/splits'
-import { currentMonth, monthLabel, shiftMonth } from '../lib/format'
+import { currentMonth, formatMoney, monthLabel, monthRange, shiftMonth } from '../lib/format'
 import type { Category, CategoryType, Transaction } from '../lib/types'
 
-type Props = { categories: Category[]; version: number; onEdit: (t: Transaction) => void }
+type Props = { categories: Category[]; version: number; onOpen: (t: Transaction) => void }
 
 const ALL = 'all'
 const NONE = 'none' // Uncategorized
 
-function Transactions({ categories, version, onEdit }: Props) {
+type Scope = 'month' | 'all'
+const ALL_TIME = { start: '2000-01-01', end: '2100-01-01' }
+
+function Transactions({ categories, version, onOpen }: Props) {
   const [month, setMonth] = useState(currentMonth)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState(ALL)
-  const { rows, error } = useMonthTransactions(month, version)
+  const [scope, setScope] = useState<Scope>('month')
+  const range = scope === 'all' ? ALL_TIME : monthRange(month)
+  const { rows, error } = useRangeTransactions(range.start, range.end, version)
 
   const categoryById = new Map(categories.map((c) => [c.id, c]))
   const query = search.trim().toLowerCase()
@@ -35,6 +41,9 @@ function Transactions({ categories, version, onEdit }: Props) {
   })
 
   const filtering = query !== '' || categoryFilter !== ALL
+  const sum = (direction: 'in' | 'out') =>
+    visible.filter((t) => t.direction === direction).reduce((acc, t) => acc + Math.round(t.amount * 100), 0) / 100
+  const where = scope === 'all' ? 'all time' : monthLabel(month)
   const types = Object.keys(TYPE_LABELS) as CategoryType[]
 
   const arrowClass = `press grid size-10 place-items-center rounded-xl text-xl text-accent hover:bg-raised ${focusRing}`
@@ -43,8 +52,23 @@ function Transactions({ categories, version, onEdit }: Props) {
     <div className="flex flex-col gap-[14px]">
       <h1 className="text-xl font-semibold">Transactions</h1>
 
-      {/* Month picker */}
-      <div className="flex items-center justify-between">
+      {/* This month · All time */}
+      <div role="radiogroup" aria-label="Show" className="grid grid-cols-2 rounded-[14px] bg-raised p-[3px]">
+        {(['month', 'all'] as const).map((s) => (
+          <button
+            key={s}
+            role="radio"
+            aria-checked={scope === s}
+            onClick={() => setScope(s)}
+            className={`rounded-[11px] py-2 text-[13px] font-semibold text-muted aria-checked:bg-[#1e3a8a] aria-checked:text-white ${focusRing}`}
+          >
+            {s === 'month' ? 'One month' : 'All time'}
+          </button>
+        ))}
+      </div>
+
+      {/* Month picker (one-month view only) */}
+      <div className={`flex items-center justify-between ${scope === 'all' ? 'hidden' : ''}`}>
         <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month" className={arrowClass}>
           ‹
         </button>
@@ -90,17 +114,30 @@ function Transactions({ categories, version, onEdit }: Props) {
         </div>
       )}
 
-      {rows && visible.length === 0 && (
-        <p className="card px-5 py-8 text-muted">
-          {filtering
-            ? 'Nothing matches. Try another search or category.'
-            : `No transactions in ${monthLabel(month)}. Tap + to add one.`}
+      {rows && visible.length > 0 && (filtering || scope === 'all') && (
+        <p className="px-1 text-[13px] text-muted" aria-live="polite">
+          {visible.length} {visible.length === 1 ? 'transaction' : 'transactions'} in {where}
+          {sum('out') > 0 && <> · <span className="text-fg">{formatMoney(sum('out'))}</span> out</>}
+          {sum('in') > 0 && <> · <span className="text-positive">{formatMoney(sum('in'))}</span> in</>}
         </p>
+      )}
+
+      {rows && visible.length === 0 && (
+        <div className="card flex flex-col items-start gap-3 px-5 py-6 text-muted">
+          <p>
+            {filtering ? `Nothing matches in ${where}.` : `No transactions in ${monthLabel(month)}. Tap + to add one.`}
+          </p>
+          {filtering && scope === 'month' && (
+            <button onClick={() => setScope('all')} className={`rounded text-sm font-semibold text-accent ${focusRing}`}>
+              Search all time instead
+            </button>
+          )}
+        </div>
       )}
 
       {visible.length > 0 && (
         <div className="card px-[18px] py-3">
-          <TransactionList rows={visible} categories={categories} onEdit={onEdit} />
+          <TransactionList rows={visible} categories={categories} onOpen={onOpen} />
         </div>
       )}
     </div>

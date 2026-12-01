@@ -83,3 +83,15 @@ export function useMonthTransactions(month: Month, version: number) {
   const { start, end } = monthRange(month)
   return useRangeTransactions(start, end, version)
 }
+
+/** Every transaction with the same shop/person (all time, newest first), for "More from this shop". */
+export async function fetchMerchantHistory(merchant: string): Promise<Transaction[]> {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select(COLUMNS)
+    .eq('merchant', merchant)
+    .order('date', { ascending: false })
+    .limit(500)
+  if (error) throw new Error(error.message)
+  return (data as Record<string, unknown>[]).map(toTransaction)
+}

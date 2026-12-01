@@ -27,6 +27,8 @@ export type Dashboard = {
   income: number // real income only (Family support, Sales…), no paybacks
   savingsRate: number | null // left ÷ income; null when there was no income
   categories: Slice[] // top 7 categories + "Other", largest first
+  allCategories: Slice[] // every category with spending, largest first (for drill-downs)
+  spending: Transaction[] // every spending entry (split parts on their own), for drill-downs
   uncategorized: number // spending with no category yet
   groups: GroupPart[] // my groups largest first, then "No group" and "Not sorted yet"
   trend: TrendPoint[] // spending per day (week, month) or per month (year)
@@ -88,11 +90,13 @@ export function buildDashboard(
 
   // Category bars: largest first, top 7, the rest added up as "Other"
   const sorted = [...perCategory.entries()].sort((a, b) => b[1] - a[1])
-  const slices: Slice[] = sorted.slice(0, MAX_CATEGORY_BARS).map(([id, cents]) => {
+  const toSlice = ([id, cents]: [string, number]): Slice => {
     const category = byId.get(id)!
     const count = perCategoryCount.get(id) ?? 0
     return { key: id, name: category.name, colour: categoryColour(category), amount: cents / 100, count, category }
-  })
+  }
+  const allCategories = sorted.map(toSlice)
+  const slices: Slice[] = allCategories.slice(0, MAX_CATEGORY_BARS)
   const rest = sorted.slice(MAX_CATEGORY_BARS)
   const restCents = rest.reduce((sum, [, cents]) => sum + cents, 0)
   if (restCents > 0) {
@@ -120,6 +124,8 @@ export function buildDashboard(
     income,
     savingsRate: income > 0 ? left / income : null,
     categories: slices,
+    allCategories,
+    spending: rows.filter((t) => isSpending(t, byId)),
     uncategorized: unsorted,
     groups,
     trend: runningTotals(period, points, trend, previousRows, byId),
