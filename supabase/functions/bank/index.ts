@@ -383,8 +383,11 @@ async function runSchedule(db: Db, slot: string) {
     try {
       results.push(await scheduleForUser(db, userId, slot))
     } catch (e) {
-      console.error('schedule error:', e instanceof Error ? e.message : 'unknown')
-      results.push({ error: true })
+      // The reason goes back to the scheduler too (readable in net._http_response);
+      // these messages never contain secrets
+      const reason = e instanceof Error ? e.message.slice(0, 300) : 'unknown'
+      console.error('schedule error:', reason)
+      results.push({ error: reason })
     }
   }
   return { users: users.length, results }
