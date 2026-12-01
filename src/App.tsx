@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
 import LockScreen from './components/LockScreen'
 import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
+import SideMenu from './components/SideMenu'
 import Sheet from './components/Sheet'
 import TransactionDetail from './components/TransactionDetail'
 import TransactionForm from './components/TransactionForm'
@@ -12,18 +13,18 @@ import { useAppLock } from './lib/appLock'
 import { budgetWarning } from './lib/budgets'
 import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
 import { fetchGroups } from './lib/groups'
+import { OpenMenuContext } from './lib/menu'
 import { useRoute } from './lib/route'
 import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
 import type { Category, Group, Transaction } from './lib/types'
 import Login from './Login'
-import Budgets from './screens/Budgets'
 import Categories from './screens/Categories'
 import Groups from './screens/Groups'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
+import Plan from './screens/Plan'
 import Rules from './screens/Rules'
-import Settings from './screens/Settings'
 import Transactions from './screens/Transactions'
 
 function App() {
@@ -92,6 +93,9 @@ function LoggedIn({ email }: { email: string }) {
 
   const closeSheet = useCallback(() => setEditing(null), [])
   const closeDetail = useCallback(() => setViewing(null), [])
+  const [menuOpen, setMenuOpen] = useState(false) // the slide-in menu
+  const openMenu = useCallback(() => setMenuOpen(true), [])
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   function handleDone(message: string, offer?: RuleOfferInfo, spentIn: string[] = []) {
     setEditing(null)
@@ -139,7 +143,7 @@ function LoggedIn({ email }: { email: string }) {
   const screenProps = { categories, version, onOpen: setViewing }
 
   return (
-    <>
+    <OpenMenuContext.Provider value={openMenu}>
       {/* The dashboard gets two columns on a laptop (max ~1100px); other screens stay phone-width */}
       <main className={`mx-auto px-4 pt-6 pb-32 ${route === 'home' ? 'max-w-[1100px]' : 'max-w-md'}`}>
         {route === 'home' && <Home {...screenProps} groups={groups} />}
@@ -153,18 +157,16 @@ function LoggedIn({ email }: { email: string }) {
             }}
           />
         )}
-        {route === 'settings' && <Settings email={email} />}
         {route === 'categories' && (
           <Categories categories={categories} groups={groups} onChanged={handleSettingsChanged} />
         )}
         {route === 'groups' && <Groups groups={groups} categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
-        {route === 'budgets' && (
-          <Budgets categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} />
-        )}
+        {route === 'plan' && <Plan categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} />}
       </main>
 
       <BottomNav route={route} onAdd={() => setEditing('new')} />
+      <SideMenu open={menuOpen} route={route} email={email} onClose={closeMenu} />
 
       {viewing && (
         <TransactionDetail
@@ -208,7 +210,7 @@ function LoggedIn({ email }: { email: string }) {
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center">
         {toast && <p className="rounded-full bg-fg px-4 py-2 font-semibold text-canvas shadow-md">{toast}</p>}
       </div>
-    </>
+    </OpenMenuContext.Provider>
   )
 }
 

@@ -1,8 +1,9 @@
 // Settings -> Groups: my spending groups (e.g. "Food out") and what's in each.
 import { useCallback, useState } from 'react'
 import GroupForm from '../components/GroupForm'
+import ScreenHeader from '../components/ScreenHeader'
 import Sheet from '../components/Sheet'
-import { focusRing, rowButton, secondaryButton } from '../components/ui'
+import { rowButton, secondaryButton } from '../components/ui'
 import { groupColour } from '../lib/groups'
 import type { Category, Group } from '../lib/types'
 
@@ -15,15 +16,14 @@ function Groups({ groups, categories, onChanged }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <a href="#/settings" className={`self-start rounded text-accent ${focusRing}`}>
-        ‹ Settings
-      </a>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Groups</h1>
-        <button onClick={() => setEditing('new')} className={secondaryButton}>
-          New group
-        </button>
-      </div>
+      <ScreenHeader
+        title="Groups"
+        action={
+          <button onClick={() => setEditing('new')} className={secondaryButton}>
+            New group
+          </button>
+        }
+      />
       <p className="text-muted">Groups add up related expense categories on the dashboard, like Food out or Leisure.</p>
 
       {groups.length === 0 ? (

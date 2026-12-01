@@ -2,6 +2,7 @@
 import { useState, type ChangeEvent } from 'react'
 import CategoryBadge from '../components/CategoryBadge'
 import ErrorText from '../components/ErrorText'
+import ScreenHeader from '../components/ScreenHeader'
 import { focusRing, primaryButton } from '../components/ui'
 import { TYPE_LABELS, categoriesFor } from '../lib/categories'
 import { loadMemory, sortAll, type SortReason } from '../lib/autoSort'
@@ -90,7 +91,7 @@ function ImportScreen({ categories, onImported }: Props) {
   if (!preview) {
     return (
       <div className="flex flex-col gap-[14px]">
-        <h1 className="text-xl font-semibold">Import from N26</h1>
+        <ScreenHeader title="Import from N26" />
 
         {done && (
           <div role="status" className="card flex flex-col gap-2 p-[18px]">
@@ -144,16 +145,18 @@ function ImportScreen({ categories, onImported }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-xl font-semibold">Check before importing</h1>
-        <button
-          onClick={() => setPreview(null)}
-          disabled={!!busy}
-          className={`shrink-0 rounded text-accent underline-offset-4 hover:underline ${focusRing}`}
-        >
-          Other files
-        </button>
-      </div>
+      <ScreenHeader
+        title="Check before importing"
+        action={
+          <button
+            onClick={() => setPreview(null)}
+            disabled={!!busy}
+            className={`shrink-0 rounded text-accent underline-offset-4 hover:underline ${focusRing}`}
+          >
+            Other files
+          </button>
+        }
+      />
 
       <section className="hero-card px-5 py-5" aria-live="polite">
         <p className="text-2xl font-bold tracking-tight">{plural(fresh.length, 'new transaction')}</p>

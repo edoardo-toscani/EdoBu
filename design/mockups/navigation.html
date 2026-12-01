@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+  EdoBu navigation options (static mock-up, dev server only).
+  ?v=a            Layout A: bottom tabs + slide-out menu (menu closed)
+  ?v=a&menu=1     Layout A with the menu open
+  ?v=b&menu=1     Layout B: side menu only, floating + button
+  ?icons=1        Icon styles compared: Duotone vs Solid
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>EdoBu navigation</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: 'Schibsted Grotesk', sans-serif; background: #0a0f1e; color: #eef2fa; width: 375px; min-height: 812px; overflow: hidden; position: relative; -webkit-font-smoothing: antialiased; }
+      .muted { color: #8c97b2; }
+      .card { background: linear-gradient(180deg, #131b33, #10172c); border: 1px solid rgba(143,176,255,.1); border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+      .hero { background: radial-gradient(120% 90% at 0% 0%, #0e1424 0%, #1e3a8a 100%); border: 1px solid rgba(143,176,255,.25); border-radius: 24px; padding: 20px; }
+      .page { padding: 16px 18px 120px; display: flex; flex-direction: column; gap: 14px; }
+      .top { display: flex; align-items: center; gap: 12px; height: 44px; }
+      .avatar { width: 40px; height: 40px; border-radius: 13px; overflow: hidden; box-shadow: 0 6px 16px rgba(30,58,138,.5); }
+      .avatar img { width: 100%; height: 100%; display: block; }
+      .iconbtn { width: 40px; height: 40px; border-radius: 13px; background: #1a2442; display: grid; place-items: center; color: #eef2fa; }
+      svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .big { font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin-top: 6px; }
+      .big small { font-size: .45em; opacity: .7; font-weight: 600; }
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .stat { padding: 16px; } .stat b { display: block; font-size: 22px; margin-top: 4px; }
+      .ph { height: 120px; padding: 18px; } .bar { height: 6px; border-radius: 9px; background: rgba(255,255,255,.06); margin-top: 12px; overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 9px; }
+
+      /* ---- Bottom tab bar ---- */
+      nav.tabs { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 70px; border-radius: 26px; background: rgba(18,26,48,.82); backdrop-filter: blur(18px); border: 1px solid rgba(143,176,255,.12); box-shadow: 0 12px 30px rgba(0,0,0,.5); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 6px; }
+      .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: #8c97b2; position: relative; }
+      .tab .pill { width: 52px; height: 32px; border-radius: 12px; display: grid; place-items: center; transition: background .2s; }
+      .tab.on { color: #eef2fa; }
+      .add { width: 52px; height: 52px; border-radius: 18px; margin: 0 auto; display: grid; place-items: center; background: linear-gradient(135deg, #8fb0ff, #3c63e0); color: #0a0f1e; box-shadow: 0 8px 20px rgba(60,99,224,.55); }
+      .add svg { width: 26px; height: 26px; stroke-width: 2.4; }
+
+      /* Duotone style: line icons; the active one gets a soft filled shape + glowing pill */
+      .duo .tab.on .pill { background: rgba(143,176,255,.16); box-shadow: 0 0 18px rgba(143,176,255,.25); }
+      .duo .tab.on svg .fill { fill: #8fb0ff; fill-opacity: .35; }
+      .duo .tab.on svg { color: #8fb0ff; }
+      /* Solid style: filled glyphs; the active one is white with a small accent dot */
+      .solid .tab svg.i { fill: currentColor; stroke: none; }
+      .solid .tab svg.i .line { fill: none; stroke: #0a0f1e; stroke-width: 1.8; }
+      .solid .tab.on svg { color: #fff; filter: drop-shadow(0 0 8px rgba(143,176,255,.5)); }
+      .solid .tab.on::after { content: ''; position: absolute; bottom: -7px; width: 5px; height: 5px; border-radius: 9px; background: #8fb0ff; }
+
+      /* ---- Slide-out menu ---- */
+      .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+      aside { position: absolute; top: 0; bottom: 0; left: 0; width: 300px; background: linear-gradient(180deg, #121a31, #0d1427); border-right: 1px solid rgba(143,176,255,.12); box-shadow: 20px 0 50px rgba(0,0,0,.5); padding: 22px 16px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+      .me { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: radial-gradient(120% 120% at 0% 0%, #0e1424 0%, #1e3a8a 100%); border: 1px solid rgba(143,176,255,.25); }
+      .me img { width: 46px; height: 46px; border-radius: 14px; }
+      .me b { display: block; font-size: 16px; } .me span { font-size: 12px; color: rgba(255,255,255,.7); }
+      .sec { font-size: 11px; font-weight: 600; color: #8c97b2; letter-spacing: .04em; margin: 2px 8px 6px; }
+      .item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 14px; font-size: 15px; font-weight: 500; }
+      .item .ib { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; }
+      .item .ib svg { width: 18px; height: 18px; }
+      .item.on { background: rgba(143,176,255,.1); }
+      .item em { margin-left: auto; font-style: normal; font-size: 11px; color: #8c97b2; background: #1a2442; padding: 3px 8px; border-radius: 99px; }
+      .fab { position: absolute; right: 18px; bottom: 22px; width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center; background: linear-gradient(135deg, #8fb0ff, #3c63e0); color: #0a0f1e; box-shadow: 0 10px 26px rgba(60,99,224,.6); }
+      .fab svg { width: 28px; height: 28px; stroke-width: 2.4; }
+      .tag { position: absolute; top: 6px; right: 6px; font: 600 11px/1 sans-serif; background: #000b; color: #fff; padding: 5px 8px; border-radius: 99px; z-index: 50; }
+      .compare { padding: 60px 0 0; display: flex; flex-direction: column; gap: 70px; }
+      .compare h3 { font-size: 14px; color: #8c97b2; margin: 0 18px -54px; }
+      .compare nav.tabs { position: relative; left: auto; right: auto; bottom: auto; margin: 0 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const p = new URLSearchParams(location.search)
+      const v = p.get('v') || 'a', menu = p.get('menu') === '1', icons = p.get('icons') === '1'
+      // Icons: ".fill" parts get colour in the duotone active state; ".line" parts cut details in the solid style
+      const I = {
+        home: '<path class="fill" d="M4 10.2 12 3.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/><path class="line" d="M9.5 21v-6h5v6"/>',
+        activity: '<rect class="fill" x="4" y="3" width="16" height="18" rx="3.5"/><path class="line" d="M8 8h8M8 12h8M8 16h5"/>',
+        plan: '<circle class="fill" cx="12" cy="12" r="9"/><path class="line" d="M12 12V3a9 9 0 0 1 9 9z"/>',
+        insights: '<path class="fill" d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        menu: '<path d="M4 7h16M4 12h10M4 17h16"/>',
+        upload: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+        tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
+        layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+        wand: '<path d="m15 4 5 5M4 20l11-11M13 3l1 2M19 9l2 1M17 3v2M21 7h-2"/>',
+        repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+        lock: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+        target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+      }
+      const svg = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${I[n]}</svg>`
+      const tabs = (style, active = 'home') => `
+        <nav class="tabs ${style}">
+          ${[['home', 'Home'], ['activity', 'Activity']].map(([k, l]) => `<div class="tab ${active === k ? 'on' : ''}"><span class="pill">${svg(k)}</span>${l}</div>`).join('')}
+          <div><span class="add">${svg('plus')}</span></div>
+          ${[['plan', 'Plan'], ['insights', 'Insights']].map(([k, l]) => `<div class="tab ${active === k ? 'on' : ''}"><span class="pill">${svg(k)}</span>${l}</div>`).join('')}
+        </nav>`
+      const home = (leftButton) => `
+        <div class="page">
+          <div class="top">${leftButton}<div style="flex:1"><div class="muted" style="font-size:13px">Good evening</div><div style="font-size:20px;font-weight:600">December 2026</div></div></div>
+          <div class="hero"><div style="font-size:13px;opacity:.75">Left this month</div><div class="big">€275<small>,85</small></div></div>
+          <div class="row2"><div class="card stat"><span class="muted" style="font-size:12px">Savings rate</span><b>44%</b></div><div class="card stat"><span class="muted" style="font-size:12px">vs November</span><b>↓ 12%</b></div></div>
+          <div class="card ph"><b style="font-size:16px">Budgets</b>${[['Food out', 82, '#ffc27a'], ['Leisure', 55, '#8fb0ff']].map(([n, w, c]) => `<div style="margin-top:12px;font-size:13px">${n}</div><div class="bar" style="margin-top:6px"><i style="width:${w}%;background:${c}"></i></div>`).join('')}</div>
+        </div>`
+      const badge = (n, c) => `<span class="ib" style="background:${c}22;color:${c}">${svg(n, 'i')}</span>`
+      const drawer = (withMain) => `
+        <div class="scrim"></div>
+        <aside>
+          <div class="me"><img src="/icons/icon-192.png" alt=""><div><b>Edoardo</b><span>EdoBu · Premium</span></div></div>
+          ${withMain ? `<div><div class="sec">Daily</div>
+            <div class="item on">${badge('home', '#8fb0ff')}Home</div>
+            <div class="item">${badge('activity', '#8fb0ff')}Activity</div>
+            <div class="item">${badge('plan', '#8fb0ff')}Plan</div>
+            <div class="item">${badge('insights', '#8fb0ff')}Insights<em>Soon</em></div></div>` : ''}
+          <div><div class="sec">Money</div>
+            <div class="item">${badge('target', '#7fe0b0')}Budgets and goal</div>
+            <div class="item">${badge('repeat', '#b9a6ff')}Subscriptions<em>Soon</em></div>
+            <div class="item">${badge('upload', '#6fd3e8')}Import from N26</div></div>
+          <div><div class="sec">Organise</div>
+            <div class="item">${badge('tag', '#ffc27a')}Categories</div>
+            <div class="item">${badge('layers', '#f5a3c7')}Groups</div>
+            <div class="item">${badge('wand', '#ff9e7a')}Rules</div></div>
+          <div><div class="sec">Account</div>
+            <div class="item">${badge('lock', '#8c97b2')}Fingerprint lock<em>On</em></div>
+            <div class="item">${badge('out', '#8c97b2')}Log out</div></div>
+        </aside>`
+      const avatarBtn = `<span class="avatar"><img src="/icons/icon-192.png" alt=""></span>`
+      const menuBtn = `<span class="iconbtn">${svg('menu')}</span>`
+      let html = ''
+      if (icons) {
+        html = `<div class="compare"><h3>Duotone: line icons, the active one filled and glowing</h3>${tabs('duo')}<h3>Solid: filled icons, the active one bright with a dot</h3>${tabs('solid')}</div>`
+      } else if (v === 'a') {
+        html = home(avatarBtn) + tabs('duo') + (menu ? drawer(false) : '')
+      } else {
+        html = home(menuBtn) + `<span class="fab">${svg('plus')}</span>` + (menu ? drawer(true) : '')
+      }
+      document.getElementById('app').innerHTML = html + `<div class="tag">${icons ? 'Icon styles' : v === 'a' ? (menu ? 'A · menu open' : 'A · tabs + menu') : 'B · menu only'}</div>`
+    </script>
+  </body>
+</html>

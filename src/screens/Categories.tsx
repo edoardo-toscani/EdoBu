@@ -1,8 +1,9 @@
 // Settings -> Categories: all my categories grouped by type. Tap one to edit it.
 import { useCallback, useState } from 'react'
 import CategoryForm from '../components/CategoryForm'
+import ScreenHeader from '../components/ScreenHeader'
 import Sheet from '../components/Sheet'
-import { focusRing, rowButton, secondaryButton } from '../components/ui'
+import { rowButton, secondaryButton } from '../components/ui'
 import CategoryBadge from '../components/CategoryBadge'
 import { TYPE_LABELS } from '../lib/categories'
 import type { Category, CategoryType, Group } from '../lib/types'
@@ -18,15 +19,14 @@ function Categories({ categories, groups, onChanged }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <a href="#/settings" className={`self-start rounded text-accent ${focusRing}`}>
-        ‹ Settings
-      </a>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Categories</h1>
-        <button onClick={() => setEditing('new')} className={secondaryButton}>
-          New category
-        </button>
-      </div>
+      <ScreenHeader
+        title="Categories"
+        action={
+          <button onClick={() => setEditing('new')} className={secondaryButton}>
+            New category
+          </button>
+        }
+      />
 
       {TYPES.map((type) => {
         const list = categories.filter((c) => c.type === type)

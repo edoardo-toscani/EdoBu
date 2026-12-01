@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import ErrorText from '../components/ErrorText'
 import RuleForm from '../components/RuleForm'
+import ScreenHeader from '../components/ScreenHeader'
 import Sheet from '../components/Sheet'
-import { focusRing, rowButton, secondaryButton } from '../components/ui'
+import { rowButton, secondaryButton } from '../components/ui'
 import CategoryBadge from '../components/CategoryBadge'
 import { loadRules } from '../lib/rules'
 import type { Category, Rule } from '../lib/types'
@@ -35,15 +36,14 @@ function Rules({ categories, version, onChanged }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <a href="#/settings" className={`self-start rounded text-accent ${focusRing}`}>
-        ‹ Settings
-      </a>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Rules</h1>
-        <button onClick={() => setEditing('new')} className={secondaryButton}>
-          New rule
-        </button>
-      </div>
+      <ScreenHeader
+        title="Rules"
+        action={
+          <button onClick={() => setEditing('new')} className={secondaryButton}>
+            New rule
+          </button>
+        }
+      />
       <p className="text-muted">
         When an imported transaction's description contains the text, it goes into that category automatically.
       </p>

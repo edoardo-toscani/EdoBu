@@ -3,10 +3,12 @@
 // my groups, where the money went, spending so far, and the latest transactions.
 // On a laptop: summary left, transactions right.
 import { Suspense, lazy, useState, type ReactNode } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import CategoryRows from '../components/charts/CategoryRows'
 import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
 import DrillSheet from '../components/DrillSheet'
+import { MenuButton } from '../components/ScreenHeader'
 import ErrorText from '../components/ErrorText'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
 import BudgetRows from '../components/BudgetRows'
@@ -173,24 +175,27 @@ function Home({ categories, groups, version, onOpen }: Props) {
     setAnchor(moveDate(anchor, kind, by))
   }
 
-  const arrowClass = `press grid size-10 place-items-center rounded-xl text-xl text-accent hover:bg-raised disabled:text-muted/30 ${focusRing}`
+  const arrowClass = `press grid size-10 place-items-center rounded-xl bg-raised text-accent disabled:text-muted/30 ${focusRing}`
 
   return (
     <div className="flex flex-col gap-[14px]">
-      {/* ‹ greeting + period › */}
-      <header className="flex items-center gap-1">
-        <button onClick={() => move(-1)} aria-label={`Previous ${period.kind}`} className={arrowClass}>
-          ‹
-        </button>
-        <div className="min-w-0 flex-1 text-center">
+      {/* EB menu button · greeting + period · ‹ › */}
+      <header className="flex items-center gap-3">
+        <MenuButton />
+        <div className="min-w-0 flex-1">
           <p className="text-[13px] text-muted">{greeting()}</p>
           <h1 className="truncate text-xl font-semibold" aria-live="polite">
             {periodLabel(period)}
           </h1>
         </div>
-        <button onClick={() => move(1)} aria-label={`Next ${period.kind}`} disabled={isCurrent} className={arrowClass}>
-          ›
-        </button>
+        <div className="flex gap-1">
+          <button onClick={() => move(-1)} aria-label={`Previous ${period.kind}`} className={arrowClass}>
+            <ChevronLeftIcon className="size-5" aria-hidden="true" />
+          </button>
+          <button onClick={() => move(1)} aria-label={`Next ${period.kind}`} disabled={isCurrent} className={arrowClass}>
+            <ChevronRightIcon className="size-5" aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       {/* Week · Month · Year */}
@@ -315,7 +320,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
             <section className="card flex flex-col gap-3 p-[18px]">
               <div className="flex items-baseline justify-between gap-4">
                 <h2 className="text-base font-semibold">Budgets</h2>
-                <a href="#/budgets" className={`rounded text-[13px] font-medium text-accent ${focusRing}`}>
+                <a href="#/plan" className={`rounded text-[13px] font-medium text-accent ${focusRing}`}>
                   {statuses.length ? 'Edit' : 'Set up'}
                 </a>
               </div>

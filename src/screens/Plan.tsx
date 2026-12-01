@@ -1,12 +1,13 @@
-// Settings -> Budgets: the savings goal, and monthly limits per group or category
-// with this month's progress.
+// Plan tab: the savings goal, and monthly limits per group or category with this
+// month's progress. (Subscriptions join it in Phase D.)
 import { useCallback, useState, type FormEvent } from 'react'
 import BudgetForm from '../components/BudgetForm'
 import BudgetRows from '../components/BudgetRows'
 import ErrorText from '../components/ErrorText'
+import ScreenHeader from '../components/ScreenHeader'
 import Sheet from '../components/Sheet'
 import { SkeletonRows } from '../components/Skeleton'
-import { fieldClass, focusRing, haptic, secondaryButton } from '../components/ui'
+import { fieldClass, haptic, secondaryButton } from '../components/ui'
 import { budgetStatuses, saveSavingsGoal, spendingEntries, useBudgets } from '../lib/budgets'
 import { useMonthTransactions } from '../lib/data'
 import { currentMonth, monthLabel } from '../lib/format'
@@ -61,7 +62,7 @@ function SavingsGoalForm({ goal, onChanged }: { goal: number | null; onChanged: 
   )
 }
 
-function Budgets({ categories, groups, version, onChanged }: Props) {
+function Plan({ categories, groups, version, onChanged }: Props) {
   const { budgets, goal, error } = useBudgets(version)
   const month = currentMonth()
   const { rows } = useMonthTransactions(month, version)
@@ -73,10 +74,7 @@ function Budgets({ categories, groups, version, onChanged }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <a href="#/settings" className={`self-start rounded text-accent ${focusRing}`}>
-        ‹ Settings
-      </a>
-      <h1 className="text-xl font-semibold">Budgets and goal</h1>
+      <ScreenHeader title="Plan" />
 
       {error && <ErrorText>Couldn't load budgets: {error}. Check your connection and reload the page.</ErrorText>}
 
@@ -119,4 +117,4 @@ function Budgets({ categories, groups, version, onChanged }: Props) {
   )
 }
 
-export default Budgets
+export default Plan

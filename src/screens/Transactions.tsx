@@ -2,6 +2,7 @@
 // filter. A summary line adds up whatever is showing.
 import { useState } from 'react'
 import ErrorText from '../components/ErrorText'
+import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { fieldClass, focusRing } from '../components/ui'
@@ -50,7 +51,7 @@ function Transactions({ categories, version, onOpen }: Props) {
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <h1 className="text-xl font-semibold">Transactions</h1>
+      <ScreenHeader title="Activity" />
 
       {/* This month · All time */}
       <div role="radiogroup" aria-label="Show" className="grid grid-cols-2 rounded-[14px] bg-raised p-[3px]">

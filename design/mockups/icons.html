@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Icon set comparison for the navigation (static mock-up, dev server only). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet" />
+    <title>EdoBu icon sets</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: 'Schibsted Grotesk', sans-serif; background: #0a0f1e; color: #eef2fa; width: 375px; padding: 18px 12px 40px; display: flex; flex-direction: column; gap: 26px; -webkit-font-smoothing: antialiased; }
+      h2 { font-size: 15px; font-weight: 600; margin: 0 6px 2px; }
+      p.sub { font-size: 12px; color: #8c97b2; margin: 0 6px 10px; }
+      nav { height: 70px; border-radius: 26px; background: rgba(18,26,48,.9); border: 1px solid rgba(143,176,255,.12); box-shadow: 0 12px 30px rgba(0,0,0,.5); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 6px; }
+      .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: #8c97b2; }
+      .tab .pill { width: 52px; height: 32px; border-radius: 12px; display: grid; place-items: center; }
+      .tab.on { color: #eef2fa; }
+      .tab.on .pill { background: rgba(143,176,255,.16); box-shadow: 0 0 18px rgba(143,176,255,.22); }
+      .ic { width: 24px; height: 24px; display: inline-block; background-color: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+      .tab.on .ic, .tab.on .ms { color: #8fb0ff; }
+      .add { width: 52px; height: 52px; border-radius: 18px; margin: 0 auto; display: grid; place-items: center; background: linear-gradient(135deg, #8fb0ff, #3c63e0); color: #0a0f1e; box-shadow: 0 8px 20px rgba(60,99,224,.55); }
+      .add .ic { width: 26px; height: 26px; }
+      .ms { font-family: 'Material Symbols Rounded'; font-size: 25px; line-height: 1; font-variation-settings: 'FILL' 0, 'wght' 400; }
+      .tab.on .ms { font-variation-settings: 'FILL' 1, 'wght' 500; }
+      .add .ms { font-size: 30px; font-variation-settings: 'wght' 600; }
+      .menu { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.03); font-size: 13px; font-weight: 500; }
+      .ib { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+      .ib .ic { width: 18px; height: 18px; } .ib .ms { font-size: 19px; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const ph = (name, fill) => `https://unpkg.com/@phosphor-icons/core@2.1.1/assets/${fill ? 'fill' : 'regular'}/${name}${fill ? '-fill' : ''}.svg`
+      const hero = (name, solid) => `https://unpkg.com/heroicons@2.1.5/24/${solid ? 'solid' : 'outline'}/${name}.svg`
+      const sets = [
+        {
+          title: '1 · Phosphor', sub: 'Outline icons; the active tab switches to the matching filled icon',
+          url: ph,
+          tabs: ['house', 'receipt', 'plus-bold', 'chart-pie-slice', 'sparkle'],
+          menu: [['target', 'Budgets and goal', '#7fe0b0'], ['arrows-clockwise', 'Subscriptions', '#b9a6ff'], ['upload-simple', 'Import from N26', '#6fd3e8'], ['tag', 'Categories', '#ffc27a'], ['stack', 'Groups', '#f5a3c7'], ['magic-wand', 'Rules', '#ff9e7a'], ['fingerprint', 'Fingerprint lock', '#8c97b2'], ['sign-out', 'Log out', '#8c97b2']],
+        },
+        {
+          title: '2 · Heroicons', sub: 'Apple-like; outline, and solid for the active tab',
+          url: hero,
+          tabs: ['home', 'queue-list', 'plus', 'chart-pie', 'sparkles'],
+          menu: [['flag', 'Budgets and goal', '#7fe0b0'], ['arrow-path', 'Subscriptions', '#b9a6ff'], ['arrow-up-tray', 'Import from N26', '#6fd3e8'], ['tag', 'Categories', '#ffc27a'], ['square-3-stack-3d', 'Groups', '#f5a3c7'], ['bolt', 'Rules', '#ff9e7a'], ['finger-print', 'Fingerprint lock', '#8c97b2'], ['arrow-right-start-on-rectangle', 'Log out', '#8c97b2']],
+        },
+        {
+          title: '3 · Material Symbols Rounded', sub: "Google's set, native on Android; outlined, filled when active",
+          ms: true,
+          tabs: ['home', 'receipt_long', 'add', 'pie_chart', 'auto_awesome'],
+          menu: [['flag', 'Budgets and goal', '#7fe0b0'], ['autorenew', 'Subscriptions', '#b9a6ff'], ['upload', 'Import from N26', '#6fd3e8'], ['sell', 'Categories', '#ffc27a'], ['stacks', 'Groups', '#f5a3c7'], ['magic_button', 'Rules', '#ff9e7a'], ['fingerprint', 'Fingerprint lock', '#8c97b2'], ['logout', 'Log out', '#8c97b2']],
+        },
+      ]
+      const labels = ['Home', 'Activity', '', 'Plan', 'Insights']
+      const icon = (set, name, active) =>
+        set.ms ? `<span class="ms">${name}</span>` : `<span class="ic" style="--src:url('${set.url(name.replace('-bold', ''), active && name !== 'plus-bold')}')"></span>`
+      document.getElementById('app').innerHTML = sets
+        .map((set) => `
+          <section>
+            <h2>${set.title}</h2><p class="sub">${set.sub}</p>
+            <nav>${set.tabs.map((name, i) => i === 2
+              ? `<div><span class="add">${icon(set, name, false)}</span></div>`
+              : `<div class="tab ${i === 0 ? 'on' : ''}"><span class="pill">${icon(set, name, i === 0)}</span>${labels[i]}</div>`).join('')}</nav>
+            <div class="menu">${set.menu.map(([name, label, colour]) => `<div class="item"><span class="ib" style="background:${colour}22;color:${colour}">${icon(set, name, false)}</span>${label}</div>`).join('')}</div>
+          </section>`)
+        .join('')
+    </script>
+  </body>
+</html>
