@@ -1,8 +1,8 @@
-// Reading transactions from Supabase, and adding up a month.
+// Reading transactions from Supabase.
 import { useEffect, useState } from 'react'
 import { monthRange } from './format'
 import { supabase } from './supabase'
-import type { Category, Month, Transaction } from './types'
+import type { Month, Transaction } from './types'
 
 const COLUMNS = 'id, date, amount, direction, description, merchant, category_id, note, source'
 
@@ -42,47 +42,32 @@ function useTransactionsQuery(key: string, runQuery: () => QueryResult) {
   return { rows, error }
 }
 
+const PAGE_SIZE = 1000 // Supabase sends at most 1000 rows per request
+
+/** All transactions from `start` up to (not including) `end`, newest first. */
+export function useRangeTransactions(start: string, end: string, version: number) {
+  return useTransactionsQuery(`${start}|${end}|${version}`, async () => {
+    // Fetch page after page until a page comes back less than full
+    const all: Record<string, unknown>[] = []
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select(COLUMNS)
+        .gte('date', start)
+        .lt('date', end)
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id') // a fixed order, so pages never overlap or skip rows
+        .range(from, from + PAGE_SIZE - 1)
+      if (error) return { data: null, error }
+      all.push(...data)
+      if (data.length < PAGE_SIZE) return { data: all, error: null }
+    }
+  })
+}
+
 /** All transactions in one month, newest first. */
 export function useMonthTransactions(month: Month, version: number) {
   const { start, end } = monthRange(month)
-  return useTransactionsQuery(`${start}|${version}`, () =>
-    supabase
-      .from('transactions')
-      .select(COLUMNS)
-      .gte('date', start)
-      .lt('date', end)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false }),
-  )
-}
-
-/** The latest few transactions, whatever the month. */
-export function useRecentTransactions(count: number, version: number) {
-  return useTransactionsQuery(`recent|${count}|${version}`, () =>
-    supabase
-      .from('transactions')
-      .select(COLUMNS)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(count),
-  )
-}
-
-/**
- * Money in, money out and what's left. Savings/transfers and money held for
- * others are left out: they aren't really income or spending.
- * Works in cents so 0,10 + 0,20 is exactly 0,30.
- */
-export function monthTotals(rows: Transaction[], categories: Category[]) {
-  const typeById = new Map(categories.map((c) => [c.id, c.type]))
-  let inCents = 0
-  let outCents = 0
-  for (const t of rows) {
-    const type = t.category_id ? typeById.get(t.category_id) : undefined
-    if (type === 'transfer' || type === 'held') continue
-    const cents = Math.round(t.amount * 100)
-    if (t.direction === 'in') inCents += cents
-    else outCents += cents
-  }
-  return { moneyIn: inCents / 100, moneyOut: outCents / 100, left: (inCents - outCents) / 100 }
+  return useRangeTransactions(start, end, version)
 }

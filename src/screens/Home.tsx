@@ -1,17 +1,33 @@
-// Home = the dashboard for one month: what's left, savings rate, comparison with
-// last month, Needs/Fun/Fixed, where the money went, spending through the month,
-// and that month's transactions. On a laptop: summary left, transactions right.
+// Home = the dashboard for one week, month or year: what's left, savings rate,
+// comparison with the previous period, Needs/Fun/Fixed, where the money went,
+// spending over the period, and its transactions. On a laptop: two columns.
 import { useState } from 'react'
 import CategoryBars from '../components/charts/CategoryBars'
 import ChartSection from '../components/charts/ChartSection'
-import DailyChart from '../components/charts/DailyChart'
 import GroupBar from '../components/charts/GroupBar'
+import TrendChart from '../components/charts/TrendChart'
 import ErrorText from '../components/ErrorText'
 import TransactionList from '../components/TransactionList'
 import { focusRing } from '../components/ui'
 import { GROUP_ORDER, buildDashboard, groupName } from '../lib/dashboard'
-import { useMonthTransactions } from '../lib/data'
-import { currentMonth, dayLabel, formatMoney, formatSigned, monthLabel, shiftMonth } from '../lib/format'
+import { useRangeTransactions } from '../lib/data'
+import { formatMoney, formatSigned } from '../lib/format'
+import {
+  KIND_LABELS,
+  moveDate,
+  PERIOD_KINDS,
+  isCurrentPeriod,
+  periodContaining,
+  periodLabel,
+  periodPhrase,
+  periodRange,
+  previousName,
+  rememberKind,
+  rememberedKind,
+  shiftPeriod,
+  type Period,
+  type PeriodKind,
+} from '../lib/period'
 import type { Category, Transaction } from '../lib/types'
 import { useCountUp } from '../lib/useCountUp'
 
@@ -19,45 +35,93 @@ type Props = { categories: Category[]; version: number; onEdit: (t: Transaction)
 
 const RECENT_COUNT = 8
 
-const percent = (fraction: number) => `${Math.round(Math.abs(fraction) * 100)}%`
+/** 0.31 -> "31%". Small changes keep one decimal, so it never says just "0%": 0.004 -> "0,4%". */
+const percent = (fraction: number) => {
+  const value = Math.abs(fraction) * 100
+  return value < 9.95 && Math.round(value) !== value
+    ? `${value.toFixed(1).replace('.', ',')}%`
+    : `${Math.round(value)}%`
+}
 
 function Home({ categories, version, onEdit }: Props) {
-  const [month, setMonth] = useState(currentMonth)
-  const previousMonth = shiftMonth(month, -1)
-  const thisMonth = useMonthTransactions(month, version)
-  const lastMonth = useMonthTransactions(previousMonth, version)
-  const d = buildDashboard(month, thisMonth.rows ?? [], lastMonth.rows ?? [], categories)
-  const shownLeft = useCountUp(d.left)
-  const overspent = d.left < 0
-  const isCurrent = month.year === currentMonth().year && month.month === currentMonth().month
-  const monthName = (m: typeof month) => new Date(m.year, m.month, 1).toLocaleDateString('en-GB', { month: 'long' })
-  const hasSpending = d.moneyOut > 0
+  // What I'm looking at = a kind (week/month/year) + a date I've moved to (the "anchor").
+  // Switching kind keeps the anchor: May -> Year -> Month brings me back to May.
+  const [kind, setKind] = useState<PeriodKind>(rememberedKind)
+  const [anchor, setAnchor] = useState(() => new Date())
+  const period: Period = periodContaining(kind, anchor)
+  const previous = shiftPeriod(period, -1)
+  const range = periodRange(period)
+  const previousRange = periodRange(previous)
+  const thisPeriod = useRangeTransactions(range.start, range.end, version)
+  const lastPeriod = useRangeTransactions(previousRange.start, previousRange.end, version)
+
+  const d = buildDashboard(period, thisPeriod.rows ?? [], lastPeriod.rows ?? [], categories)
+  // Income arrives once or twice a month, so most weeks have none: "left" would
+  // show red every week. A week's big number is what I spent instead.
+  const showSpent = period.kind === 'week'
+  const shownAmount = useCountUp(showSpent ? d.moneyOut : d.left)
+  const overspent = !showSpent && d.left < 0
+  const isCurrent = isCurrentPeriod(period)
+  const phrase = periodPhrase(period)
+
+  function changeKind(next: PeriodKind) {
+    rememberKind(next)
+    setKind(next)
+  }
+
+  /** ‹ › move the anchor by one period: a year back from May 2026 is May 2025 */
+  function move(by: number) {
+    setAnchor(moveDate(anchor, kind, by))
+  }
 
   const arrowClass = `flex size-10 items-center justify-center rounded-md text-xl text-ink hover:bg-grid/60 disabled:text-grid ${focusRing}`
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Month switcher */}
-      <header className="flex items-center gap-2">
-        <button onClick={() => setMonth(previousMonth)} aria-label="Previous month" className={arrowClass}>
+      {/* Week · Month · Year */}
+      <div role="radiogroup" aria-label="Period" className="grid max-w-sm grid-cols-3 gap-1 rounded-md border border-grid p-1">
+        {PERIOD_KINDS.map((kind) => (
+          <button
+            key={kind}
+            role="radio"
+            aria-checked={period.kind === kind}
+            onClick={() => changeKind(kind)}
+            className={`rounded py-1.5 text-sm font-semibold text-pencil aria-checked:bg-ink aria-checked:text-paper ${focusRing}`}
+          >
+            {KIND_LABELS[kind]}
+          </button>
+        ))}
+      </div>
+
+      {/* ‹ period › */}
+      <header className="-mt-2 flex items-center gap-2">
+        <button onClick={() => move(-1)} aria-label={`Previous ${period.kind}`} className={arrowClass}>
           ‹
         </button>
         <h1 className="min-w-44 text-center text-2xl font-semibold" aria-live="polite">
-          {monthLabel(month)}
+          {periodLabel(period)}
         </h1>
         <button
-          onClick={() => setMonth(shiftMonth(month, 1))}
-          aria-label="Next month"
+          onClick={() => move(1)}
+          aria-label={`Next ${period.kind}`}
           disabled={isCurrent}
           className={arrowClass}
         >
           ›
         </button>
+        {!isCurrent && (
+          <button
+            onClick={() => setAnchor(new Date())}
+            className={`ml-auto rounded px-2 py-1 text-sm text-ink underline-offset-4 hover:underline ${focusRing}`}
+          >
+            This {period.kind}
+          </button>
+        )}
       </header>
 
-      {(thisMonth.error || lastMonth.error) && (
+      {(thisPeriod.error || lastPeriod.error) && (
         <ErrorText>
-          Couldn't load transactions: {thisMonth.error || lastMonth.error}. Check your connection and reload the page.
+          Couldn't load transactions: {thisPeriod.error || lastPeriod.error}. Check your connection and reload the page.
         </ErrorText>
       )}
 
@@ -68,21 +132,23 @@ function Home({ categories, version, onEdit }: Props) {
           <section className="squared rounded-lg border border-grid px-5 py-8">
             {/* No tabular figures here: they're for lining up columns, and make the comma look detached at this size */}
             <p className={`text-[56px] leading-none font-semibold ${overspent ? 'text-margin-red' : 'text-ink'}`}>
-              {formatSigned(Math.round(shownLeft * 100) / 100)}
+              {formatSigned(Math.round(shownAmount * 100) / 100)}
             </p>
             {overspent ? (
               <p className="mt-2 flex items-center gap-1 font-semibold text-margin-red">
-                <span aria-hidden="true">⚠</span> Overspent {isCurrent ? 'this month' : `in ${monthName(month)}`}
+                <span aria-hidden="true">⚠</span> Overspent {phrase}
               </p>
             ) : (
-              <p className="mt-2 text-pencil">left {isCurrent ? 'this month' : `in ${monthName(month)}`}</p>
+              <p className="mt-2 text-pencil">
+                {showSpent ? 'spent' : 'left'} {phrase}
+              </p>
             )}
             <p className="mt-4 text-[13px] text-pencil">
               in {formatMoney(d.moneyIn)} · out {formatMoney(d.moneyOut)}
             </p>
           </section>
 
-          {/* Savings rate and comparison with last month */}
+          {/* Savings rate and comparison with the previous period */}
           <dl className="grid grid-cols-2 gap-4">
             <div>
               <dt className="text-[13px] text-pencil">Savings rate</dt>
@@ -104,34 +170,37 @@ function Home({ categories, version, onEdit }: Props) {
               )}
             </div>
             <div>
-              <dt className="text-[13px] text-pencil">
-                Spending vs {d.comparison.samePoint ? `same day of ${monthName(previousMonth)}` : monthName(previousMonth)}
-              </dt>
+              <dt className="text-[13px] text-pencil">Spending vs {previousName(period, d.comparison.samePoint)}</dt>
               {d.comparison.change === null ? (
                 <dd className="text-pencil">Nothing to compare</dd>
-              ) : Math.round(Math.abs(d.comparison.change) * 100) === 0 ? (
-                <dd>
-                  <span className="text-lg font-semibold">About the same</span>
-                  <span className="money block text-[13px] text-pencil">{formatMoney(d.comparison.previous)} then</span>
-                </dd>
               ) : (
                 <dd>
                   <span className="money text-lg font-semibold">
-                    <span aria-hidden="true">{d.comparison.change <= 0 ? '↓ ' : '↑ '}</span>
+                    <span aria-hidden="true">{d.comparison.change < 0 ? '↓ ' : '↑ '}</span>
                     {percent(d.comparison.change)}
                   </span>
                   <span className="block text-[13px] text-pencil">
-                    {d.comparison.change <= 0 ? 'less' : 'more'} ({formatMoney(d.comparison.previous)} then)
+                    {d.comparison.change < 0 ? 'less' : 'more'} ({formatMoney(d.comparison.previous)} then)
                   </span>
                 </dd>
               )}
             </div>
           </dl>
 
-          {hasSpending ? (
+          {d.moneyOut > 0 ? (
             <>
               <ChartSection
                 title="Needs, fun and fixed"
+                subtitle={
+                  d.uncategorized > 0 && (
+                    <>
+                      {formatMoney(d.uncategorized)} not sorted yet.{' '}
+                      <a href="#/transactions" className={`rounded text-ink underline underline-offset-4 ${focusRing}`}>
+                        Sort it
+                      </a>
+                    </>
+                  )
+                }
                 chart={<GroupBar groups={d.groups} />}
                 tableHeading="Group"
                 table={GROUP_ORDER.filter((g) => d.groups[g] > 0).map((g) => ({
@@ -143,38 +212,22 @@ function Home({ categories, version, onEdit }: Props) {
 
               <ChartSection
                 title="Where it went"
-                subtitle={
-                  d.uncategorized > 0 && (
-                    <>
-                      Plus {formatMoney(d.uncategorized)} Uncategorized.{' '}
-                      <a href="#/transactions" className={`rounded text-ink underline underline-offset-4 ${focusRing}`}>
-                        Sort it
-                      </a>
-                    </>
-                  )
-                }
                 chart={<CategoryBars slices={d.categories} />}
                 tableHeading="Category"
                 table={d.categories.map((s) => ({ label: s.name, amount: s.amount }))}
               />
 
               <ChartSection
-                title="Spending through the month"
-                chart={<DailyChart daily={d.daily} month={month} />}
-                tableHeading="Day"
-                table={d.daily
-                  .filter((day) => day.amount > 0)
-                  .map((day) => ({
-                    label: dayLabel(`${month.year}-${String(month.month + 1).padStart(2, '0')}-${String(day.day).padStart(2, '0')}`),
-                    amount: day.amount,
-                  }))}
+                title={`Spending through the ${period.kind}`}
+                chart={<TrendChart points={d.trend} kind={period.kind} />}
+                tableHeading={period.kind === 'year' ? 'Month' : 'Day'}
+                table={d.trend.filter((p) => p.amount > 0).map((p) => ({ label: p.tooltip, amount: p.amount }))}
               />
             </>
           ) : (
-            thisMonth.rows && (
+            thisPeriod.rows && (
               <p className="squared rounded-lg border border-grid px-5 py-8 text-pencil">
-                No spending in {monthName(month)} yet. Tap <span className="font-semibold text-ink">+ Add</span> or import your N26
-                export.
+                No spending {phrase} yet. Tap <span className="font-semibold text-ink">+ Add</span> or import your N26 export.
               </p>
             )
           )}
@@ -183,18 +236,16 @@ function Home({ categories, version, onEdit }: Props) {
         {/* ---------------- Transactions column ---------------- */}
         <section className="flex flex-col gap-3 lg:border-l lg:border-grid lg:pl-10">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-semibold">{isCurrent ? 'Recent' : `In ${monthName(month)}`}</h2>
-            {thisMonth.rows && thisMonth.rows.length > 0 && (
+            <h2 className="text-lg font-semibold">{isCurrent ? 'Recent' : `Latest ${phrase}`}</h2>
+            {thisPeriod.rows && thisPeriod.rows.length > 0 && (
               <a href="#/transactions" className={`rounded text-ink ${focusRing}`}>
                 See all
               </a>
             )}
           </div>
-          {thisMonth.rows && thisMonth.rows.length === 0 && (
-            <p className="text-pencil">No transactions in {monthName(month)}.</p>
-          )}
-          {thisMonth.rows && thisMonth.rows.length > 0 && (
-            <TransactionList rows={thisMonth.rows.slice(0, RECENT_COUNT)} categories={categories} onEdit={onEdit} />
+          {thisPeriod.rows && thisPeriod.rows.length === 0 && <p className="text-pencil">No transactions {phrase}.</p>}
+          {thisPeriod.rows && thisPeriod.rows.length > 0 && (
+            <TransactionList rows={thisPeriod.rows.slice(0, RECENT_COUNT)} categories={categories} onEdit={onEdit} />
           )}
         </section>
       </div>
