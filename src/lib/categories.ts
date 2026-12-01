@@ -21,6 +21,7 @@ const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
   { name: 'Rent', type: 'expense' },
   { name: 'Shared with girlfriend', type: 'expense' },
   { name: 'Friends (paid back)', type: 'expense' },
+  { name: 'Gifts', type: 'expense' },
   { name: 'Other', type: 'expense' },
   // Income
   { name: 'Family support', type: 'income' },

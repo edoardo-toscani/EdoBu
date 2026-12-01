@@ -31,6 +31,15 @@ export type Transaction = {
   category_id: string | null // null = Uncategorized
   note: string | null
   source: 'manual' | 'csv' | 'sync'
+  splits: Split[] // empty unless the transaction is split across categories
+}
+
+/** One part of a split transaction, e.g. €30 of an Amazon order -> Gifts (see 0005_splits.sql) */
+export type Split = {
+  id: string
+  category_id: string | null // null = this part isn't sorted yet
+  amount: number
+  note: string | null
 }
 
 export type Rule = {

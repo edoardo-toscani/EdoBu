@@ -4,7 +4,20 @@ import { monthRange } from './format'
 import { supabase } from './supabase'
 import type { Month, Transaction } from './types'
 
-const COLUMNS = 'id, date, amount, direction, description, merchant, category_id, note, source'
+// transaction_splits(...) brings each transaction's parts along in the same request
+const COLUMNS =
+  'id, date, amount, direction, description, merchant, category_id, note, source, transaction_splits(id, category_id, amount, note)'
+
+/** Turns a database row into a Transaction: numbers as numbers, parts under `splits`. */
+function toTransaction(row: Record<string, unknown>): Transaction {
+  const { transaction_splits, ...rest } = row
+  const parts = (transaction_splits ?? []) as Record<string, unknown>[]
+  return {
+    ...rest,
+    amount: Number(row.amount), // Postgres "numeric" can arrive as text
+    splits: parts.map((s) => ({ ...s, amount: Number(s.amount) })),
+  } as Transaction
+}
 
 type QueryResult = PromiseLike<{
   data: Record<string, unknown>[] | null
@@ -28,8 +41,7 @@ function useTransactionsQuery(key: string, runQuery: () => QueryResult) {
         setError(error.message)
       } else {
         setError('')
-        // Postgres "numeric" can arrive as text; make sure amount is a number.
-        setRows((data ?? []).map((row) => ({ ...row, amount: Number(row.amount) }) as Transaction))
+        setRows((data ?? []).map(toTransaction))
       }
     })
     return () => {

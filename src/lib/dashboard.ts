@@ -3,6 +3,7 @@
 // so 0,10 + 0,20 is exactly 0,30.
 import { categoryColour } from './categories'
 import { groupColour } from './groups'
+import { expandSplits } from './splits'
 import { bucketIndex, buckets, daysBetween, fromISODate, isCurrentPeriod, shiftPeriod, type Period } from './period'
 import type { Category, Group, Transaction } from './types'
 
@@ -37,11 +38,14 @@ function isSpending(t: Transaction, byId: Map<string, Category>): boolean {
 
 export function buildDashboard(
   period: Period,
-  rows: Transaction[],
-  previousRows: Transaction[],
+  transactions: Transaction[],
+  previousTransactions: Transaction[],
   categories: Category[],
   groupList: Group[],
 ): Dashboard {
+  // A split transaction counts as its parts, each in its own category
+  const rows = expandSplits(transactions)
+  const previousRows = expandSplits(previousTransactions)
   const byId = new Map(categories.map((c) => [c.id, c]))
   const points = buckets(period)
 

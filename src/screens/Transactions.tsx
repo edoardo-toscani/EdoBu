@@ -3,6 +3,7 @@ import { useState } from 'react'
 import TransactionList from '../components/TransactionList'
 import { TYPE_LABELS } from '../lib/categories'
 import { useMonthTransactions } from '../lib/data'
+import { categoryIdsOf } from '../lib/splits'
 import { currentMonth, monthLabel, shiftMonth } from '../lib/format'
 import type { Category, CategoryType, Transaction } from '../lib/types'
 
@@ -24,11 +25,13 @@ function Transactions({ categories, version, onEdit }: Props) {
   const query = search.trim().toLowerCase()
 
   const visible = (rows ?? []).filter((t) => {
-    if (categoryFilter === NONE && t.category_id) return false
-    if (categoryFilter !== ALL && categoryFilter !== NONE && t.category_id !== categoryFilter) return false
+    const ids = categoryIdsOf(t) // a split transaction counts under each of its parts
+    if (categoryFilter === NONE && !ids.includes(null)) return false
+    if (categoryFilter !== ALL && categoryFilter !== NONE && !ids.includes(categoryFilter)) return false
     if (!query) return true
-    const categoryName = t.category_id ? categoryById.get(t.category_id)?.name : 'Uncategorized'
-    return [t.note, t.description, t.merchant, categoryName].some((text) => text?.toLowerCase().includes(query))
+    const names = ids.map((id) => (id ? categoryById.get(id)?.name : 'Uncategorized'))
+    const partNotes = t.splits.map((s) => s.note)
+    return [t.note, t.description, t.merchant, ...names, ...partNotes].some((text) => text?.toLowerCase().includes(query))
   })
 
   const filtering = query !== '' || categoryFilter !== ALL

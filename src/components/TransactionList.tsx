@@ -27,8 +27,12 @@ function TransactionList({ rows, categories, onEdit }: Props) {
           <h3 className="border-b border-grid pb-1 text-[13px] text-pencil">{dayLabel(day.date)}</h3>
           <ul>
             {day.rows.map((t) => {
-              const category = t.category_id ? categoryById.get(t.category_id) : undefined
-              const categoryName = category?.name ?? 'Uncategorized'
+              const isSplit = t.splits.length > 0
+              const firstId = isSplit ? t.splits[0].category_id : t.category_id
+              const category = firstId ? categoryById.get(firstId) : undefined
+              // A split names its parts' categories (each once): "Split · Gifts + Gaming"
+              const partNames = [...new Set(t.splits.map((s) => (s.category_id && categoryById.get(s.category_id)?.name) || 'Uncategorized'))]
+              const categoryName = isSplit ? `Split · ${partNames.join(' + ')}` : (category?.name ?? 'Uncategorized')
               // My note first; for imported ones the shop/person name reads better than the full bank text
               const title = t.note || t.merchant || t.description || categoryName
               return (
