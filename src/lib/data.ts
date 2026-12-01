@@ -104,3 +104,24 @@ export async function fetchMerchantHistory(merchant: string): Promise<Transactio
   if (error) throw new Error(error.message)
   return (data as Record<string, unknown>[]).map(toTransaction)
 }
+
+/** Payments the bank sync flagged "to review", newest first. */
+export async function fetchToReview(): Promise<Transaction[]> {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select(COLUMNS)
+    .eq('needs_review', true)
+    .order('date', { ascending: false })
+    .limit(200)
+  if (error) throw new Error(error.message)
+  return (data as Record<string, unknown>[]).map(toTransaction)
+}
+
+/** How often each category was used since `start` (to put the usual ones first). */
+export async function fetchCategoryUsage(start: string): Promise<Map<string, number>> {
+  const { data, error } = await supabase.from('transactions').select('category_id').gte('date', start).not('category_id', 'is', null)
+  if (error) throw new Error(error.message)
+  const usage = new Map<string, number>()
+  for (const row of data) usage.set(row.category_id as string, (usage.get(row.category_id as string) ?? 0) + 1)
+  return usage
+}

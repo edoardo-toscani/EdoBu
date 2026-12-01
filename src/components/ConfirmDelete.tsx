@@ -8,9 +8,11 @@ type Props = {
   busy: boolean
   onOpen?: () => void // e.g. to count what will be affected
   onConfirm: () => void
+  confirmLabel?: string // default "Delete"
+  busyLabel?: string // default "Deleting…"
 }
 
-function ConfirmDelete({ label, question, busy, onOpen, onConfirm }: Props) {
+function ConfirmDelete({ label, question, busy, onOpen, onConfirm, confirmLabel = 'Delete', busyLabel = 'Deleting…' }: Props) {
   const [asking, setAsking] = useState(false)
 
   if (!asking) {
@@ -41,7 +43,7 @@ function ConfirmDelete({ label, question, busy, onOpen, onConfirm }: Props) {
           disabled={busy}
           className={`press rounded-[14px] bg-danger/15 py-3 font-semibold text-danger disabled:opacity-60 ${focusRing}`}
         >
-          {busy ? 'Deleting…' : 'Delete'}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </div>

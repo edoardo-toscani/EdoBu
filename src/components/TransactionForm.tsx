@@ -117,7 +117,8 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
 
     setBusy(true)
     setError('')
-    const fields = { date, amount, direction, category_id: splitting ? null : categoryId, note: note.trim() || null }
+    // Saving it myself counts as reviewed, so it leaves "To review"
+    const fields = { date, amount, direction, category_id: splitting ? null : categoryId, note: note.trim() || null, needs_review: false }
     const { data, error } = transaction
       ? await supabase.from('transactions').update(fields).eq('id', transaction.id).select('id').single()
       : await supabase.from('transactions').insert({ ...fields, source: 'manual' }).select('id').single()

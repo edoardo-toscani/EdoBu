@@ -59,7 +59,7 @@ export async function readN26File(text: string, fileName: string): Promise<Impor
 }
 
 /** A short, fixed-length fingerprint of a piece of text (same text -> same fingerprint). */
-async function sha256(text: string): Promise<string> {
+export async function sha256(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
 }

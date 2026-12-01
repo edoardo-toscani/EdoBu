@@ -9,6 +9,7 @@ import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
 import DrillSheet from '../components/DrillSheet'
 import { MenuButton } from '../components/ScreenHeader'
+import BankBanner from '../components/BankBanner'
 import ErrorText from '../components/ErrorText'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
 import BudgetRows from '../components/BudgetRows'
@@ -222,6 +223,9 @@ function Home({ categories, groups, version, onOpen }: Props) {
           </button>
         )}
       </div>
+
+      {/* "4 payments to review" / "N26 access ends soon" (nothing when all is well) */}
+      <BankBanner version={version} />
 
       {(thisPeriod.error || lastPeriod.error) && (
         <ErrorText>

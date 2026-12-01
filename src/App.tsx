@@ -1,6 +1,6 @@
 // The app shell: login screen when logged out; when logged in, the screens,
 // the bottom navigation and the add/edit panel.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
 import LockScreen from './components/LockScreen'
@@ -10,6 +10,7 @@ import Sheet from './components/Sheet'
 import TransactionDetail from './components/TransactionDetail'
 import TransactionForm from './components/TransactionForm'
 import { useAppLock } from './lib/appLock'
+import { describe, finishConnect, syncOnce, useAutoSync, type SyncResult } from './lib/bank'
 import { budgetWarning } from './lib/budgets'
 import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
 import { fetchGroups } from './lib/groups'
@@ -19,12 +20,14 @@ import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
 import type { Category, Group, Transaction } from './lib/types'
 import Login from './Login'
+import Bank, { type BankNotice } from './screens/Bank'
 import Categories from './screens/Categories'
 import Groups from './screens/Groups'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
 import Insights from './screens/Insights'
 import Plan from './screens/Plan'
+import Review from './screens/Review'
 import Rules from './screens/Rules'
 import Transactions from './screens/Transactions'
 
@@ -91,6 +94,43 @@ function LoggedIn({ email }: { email: string }) {
     const timer = setTimeout(() => setToast(''), toast.length > 12 ? 3500 : 2000)
     return () => clearTimeout(timer)
   }, [toast])
+
+  // --- N26 sync ---
+  // Coming back from N26's approval: edo-bu.vercel.app/?code=…&state=… (or ?error=…)
+  const [bankReturn] = useState(readBankReturn)
+  const [bankNotice, setBankNotice] = useState<BankNotice>(() => {
+    if (!bankReturn) return null
+    if (bankReturn.failed) {
+      const why = bankReturn.why ? ` (${bankReturn.why})` : ''
+      return { tone: 'error', text: `N26 didn’t give access${why}. Nothing was connected. You can try again.` }
+    }
+    return { tone: 'info', text: 'Finishing the connection and fetching your payments…' }
+  })
+  const afterSync = useCallback((result: SyncResult) => {
+    if (result.added > 0) setVersion((v) => v + 1)
+    if (result.added > 0 || result.expired) setToast(`N26: ${describe(result)}`)
+  }, [])
+  useAutoSync(categories, afterSync)
+
+  const bankReturnHandled = useRef(false)
+  useEffect(() => {
+    if (!bankReturn || !categories || bankReturnHandled.current) return
+    bankReturnHandled.current = true
+    // Take the one-time code out of the address bar and go to the Bank screen
+    window.history.replaceState(null, '', '/#/bank')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    if (!bankReturn.code) return
+    finishConnect(bankReturn.code, bankReturn.state)
+      .then(() => syncOnce(categories))
+      .then((result) => {
+        setVersion((v) => v + 1)
+        setBankNotice({ tone: 'good', text: `Connected to N26! ${describe(result)}` })
+      })
+      .catch((e: Error) => {
+        setVersion((v) => v + 1)
+        setBankNotice({ tone: 'error', text: e.message })
+      })
+  }, [bankReturn, categories])
 
   const closeSheet = useCallback(() => setEditing(null), [])
   const closeDetail = useCallback(() => setViewing(null), [])
@@ -164,6 +204,30 @@ function LoggedIn({ email }: { email: string }) {
         )}
         {route === 'groups' && <Groups groups={groups} categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
+        {route === 'bank' && (
+          <Bank
+            categories={categories}
+            version={version}
+            notice={bankNotice}
+            onSynced={afterSync}
+            onChanged={() => {
+              setBankNotice(null)
+              setVersion((v) => v + 1)
+              setToast('N26 disconnected')
+            }}
+          />
+        )}
+        {route === 'review' && (
+          <Review
+            categories={categories}
+            version={version}
+            onOpen={setViewing}
+            onChanged={(message) => {
+              setVersion((v) => v + 1)
+              setToast(message)
+            }}
+          />
+        )}
         {route === 'plan' && (
           <Plan categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} onOpen={setViewing} />
         )}
@@ -216,6 +280,16 @@ function LoggedIn({ email }: { email: string }) {
       </div>
     </OpenMenuContext.Provider>
   )
+}
+
+/** The address N26 sends me back to: ?code=…&state=… on success, ?error=… if not. */
+function readBankReturn() {
+  const params = new URLSearchParams(window.location.search)
+  const state = params.get('state')
+  const code = params.get('code')
+  const failed = params.get('error')
+  if (!state || (!code && !failed)) return null
+  return { state, code, failed, why: params.get('error_description') }
 }
 
 export default App

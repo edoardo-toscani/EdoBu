@@ -5,7 +5,9 @@ import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import {
   ArrowRightStartOnRectangleIcon,
   ArrowUpTrayIcon,
+  BuildingLibraryIcon,
   FingerPrintIcon,
+  InboxIcon,
   Square3Stack3DIcon,
   TagIcon,
   XMarkIcon,
@@ -78,6 +80,8 @@ function SideMenu({ open, route, email, onClose }: Props) {
           {section('Money')}
           <ul>
             {item('plan', 'Budgets and goal', TargetIcon, '#7fe0b0')}
+            {item('bank', 'Bank connection', BuildingLibraryIcon, '#8fb0ff')}
+            {item('review', 'To review', InboxIcon, '#c9b6ff')}
             {item('import', 'Import from N26', ArrowUpTrayIcon, '#6fd3e8')}
           </ul>
         </div>
