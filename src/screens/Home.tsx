@@ -1,11 +1,9 @@
 // Home = the dashboard for one week, month or year: what's left, savings rate,
 // comparison with the previous period, Needs/Fun/Fixed, where the money went,
 // spending over the period, and its transactions. On a laptop: two columns.
-import { useState } from 'react'
-import CategoryBars from '../components/charts/CategoryBars'
+import { Suspense, lazy, useState, type ReactNode } from 'react'
 import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
-import TrendChart from '../components/charts/TrendChart'
 import ErrorText from '../components/ErrorText'
 import TransactionList from '../components/TransactionList'
 import { focusRing } from '../components/ui'
@@ -30,6 +28,16 @@ import {
 } from '../lib/period'
 import type { Category, Group, Transaction } from '../lib/types'
 import { useCountUp } from '../lib/useCountUp'
+
+// The chart library is big, so these two charts load separately, after the screen
+// is already showing: the app opens faster, and the charts appear a moment later.
+const CategoryBars = lazy(() => import('../components/charts/CategoryBars'))
+const TrendChart = lazy(() => import('../components/charts/TrendChart'))
+
+/** Holds the space while a chart loads, so the page doesn't jump. */
+function ChartSlot({ height, children }: { height: number; children: ReactNode }) {
+  return <Suspense fallback={<div style={{ height }} aria-hidden="true" />}>{children}</Suspense>
+}
 
 type Props = { categories: Category[]; groups: Group[]; version: number; onEdit: (t: Transaction) => void }
 
@@ -212,14 +220,22 @@ function Home({ categories, groups, version, onEdit }: Props) {
 
               <ChartSection
                 title="Where it went"
-                chart={<CategoryBars slices={d.categories} />}
+                chart={
+                  <ChartSlot height={d.categories.length * 34}>
+                    <CategoryBars slices={d.categories} />
+                  </ChartSlot>
+                }
                 tableHeading="Category"
                 table={d.categories.map((s) => ({ label: s.name, amount: s.amount }))}
               />
 
               <ChartSection
                 title={`Spending through the ${period.kind}`}
-                chart={<TrendChart points={d.trend} kind={period.kind} />}
+                chart={
+                  <ChartSlot height={170}>
+                    <TrendChart points={d.trend} kind={period.kind} />
+                  </ChartSlot>
+                }
                 tableHeading={period.kind === 'year' ? 'Month' : 'Day'}
                 table={d.trend.filter((p) => p.amount > 0).map((p) => ({ label: p.tooltip, amount: p.amount }))}
               />

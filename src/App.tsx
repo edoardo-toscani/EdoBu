@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
+import LockScreen from './components/LockScreen'
 import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
 import Sheet from './components/Sheet'
 import TransactionForm from './components/TransactionForm'
+import { useAppLock } from './lib/appLock'
 import { fetchCategories, loadCategories } from './lib/categories'
 import { fetchGroups } from './lib/groups'
 import { useRoute } from './lib/route'
@@ -35,7 +37,23 @@ function App() {
 
   if (session === undefined) return null // brief blank moment while checking
   if (session === null) return <Login />
-  return <LoggedIn email={session.user.email ?? ''} />
+  return <Unlocked email={session.user.email ?? ''} />
+}
+
+/**
+ * The fingerprint lock (if turned on in Settings). While locked, the app stays
+ * loaded but hidden, so after unlocking I'm exactly where I left off.
+ */
+function Unlocked({ email }: { email: string }) {
+  const { locked, unlock } = useAppLock()
+  return (
+    <>
+      {locked && <LockScreen onUnlock={unlock} />}
+      <div hidden={locked}>
+        <LoggedIn email={email} />
+      </div>
+    </>
+  )
 }
 
 function LoggedIn({ email }: { email: string }) {
