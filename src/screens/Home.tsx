@@ -3,7 +3,8 @@
 // my groups, where the money went, spending so far, and the latest transactions.
 // On a laptop: summary left, transactions right.
 import { Suspense, lazy, useState, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
+import { ChevronLeftIcon, ChevronRightIcon, SparklesIcon } from '@heroicons/react/24/outline'
+import CashFlowChart from '../components/charts/CashFlowChart'
 import CategoryRows from '../components/charts/CategoryRows'
 import SpendingCalendar, { type DayMarker } from '../components/charts/SpendingCalendar'
 import ChartSection from '../components/charts/ChartSection'
@@ -13,6 +14,7 @@ import { MenuButton } from '../components/ScreenHeader'
 import BankBanner from '../components/BankBanner'
 import ErrorText from '../components/ErrorText'
 import ForecastCard from '../components/ForecastCard'
+import MonthReview from '../components/MonthReview'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
 import BudgetRows from '../components/BudgetRows'
 import TransactionList from '../components/TransactionList'
@@ -23,6 +25,7 @@ import { useRangeTransactions } from '../lib/data'
 import { formatMoney, formatSigned, toISODate } from '../lib/format'
 import { expectedStatuses, useExpectedIncome } from '../lib/expectedIncome'
 import { buildForecast } from '../lib/forecast'
+import { buildCashFlow } from '../lib/cashflow'
 import { detectSubscriptions, useHiddenSubscriptions } from '../lib/subscriptions'
 import {
   KIND_LABELS,
@@ -125,6 +128,9 @@ function Home({ categories, groups, version, onOpen }: Props) {
 
   // Expected income (Plan) and, for the month I'm in, the end-of-month forecast
   const [today] = useState(() => new Date())
+  const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+  const lastMonthName = lastMonth.toLocaleDateString('en-GB', { month: 'long' })
+  const [reviewing, setReviewing] = useState(false) // Month in Review open
   const { entries: expected } = useExpectedIncome(version)
   const hidden = useHiddenSubscriptions(version)
   const [historyRange] = useState(() => ({
@@ -252,6 +258,28 @@ function Home({ categories, groups, version, onOpen }: Props) {
     }
   }
 
+  /** Tapping a group in the cash flow: the payments in that group */
+  function drillGroup(key: string) {
+    const part = d.groups.find((g) => g.key === key)
+    if (!part) return
+    const groupOf = (e: Transaction) => {
+      const category = e.category_id ? categories.find((c) => c.id === e.category_id) : undefined
+      return category ? (category.group_id ?? 'none') : 'uncategorized'
+    }
+    setDrill({ title: part.name, subtitle: periodName, entries: d.spending.filter((e) => groupOf(e) === key) })
+  }
+
+  const flow =
+    period.kind !== 'week' && thisPeriod.rows
+      ? buildCashFlow({
+          rows: thisPeriod.rows,
+          categories,
+          groups: d.groups,
+          pending: thisMonthNow ? incomeStatuses : [],
+          current: isCurrent,
+        })
+      : null
+
   const openGroupPart = d.groups.find((g) => g.key === openGroup)
   const groupCategories = openGroupPart
     ? d.allCategories.filter((s) => (openGroup === 'none' ? !s.category?.group_id : s.category?.group_id === openGroup))
@@ -317,6 +345,30 @@ function Home({ categories, groups, version, onOpen }: Props) {
 
       {/* "4 payments to review" / "N26 access ends soon" (nothing when all is well) */}
       <BankBanner version={version} />
+
+      {/* First week of a month: last month's recap */}
+      {today.getDate() <= 7 && (
+        <button onClick={() => setReviewing(true)} className={`press hero-card flex items-center gap-3 px-4 py-3.5 text-left ${focusRing}`}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
+            <SparklesIcon className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Your {lastMonthName} in review</span>
+            <span className="block text-[13px] text-white/75">Money, highlights and your rhythm, in a few swipes</span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-white/70" aria-hidden="true" />
+        </button>
+      )}
+      {reviewing && (
+        <MonthReview
+          year={lastMonth.getFullYear()}
+          month={lastMonth.getMonth()}
+          categories={categories}
+          groups={groups}
+          version={version}
+          onClose={() => setReviewing(false)}
+        />
+      )}
 
       {(thisPeriod.error || lastPeriod.error) && (
         <ErrorText>
@@ -492,6 +544,19 @@ function Home({ categories, groups, version, onOpen }: Props) {
                   extra: `${Math.round((g.amount / d.moneyOut) * 100)}%`,
                 }))}
               />
+
+              {flow && flow.total > 0 && (
+                <ChartSection
+                  title="Cash flow"
+                  subtitle={`Where the money came from, and where it went ${phrase}`}
+                  chart={<CashFlowChart flow={flow} onSelect={drillGroup} />}
+                  tableHeading="Flow"
+                  table={[
+                    ...flow.sources.map((n) => ({ label: `In: ${n.name}`, amount: n.amount })),
+                    ...flow.targets.map((n) => ({ label: `Out: ${n.name}`, amount: n.amount })),
+                  ]}
+                />
+              )}
 
               <ChartSection
                 title="Where it went"

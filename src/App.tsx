@@ -1,6 +1,6 @@
 // The app shell: login screen when logged out; when logged in, the screens,
 // the bottom navigation and the add/edit panel.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
 import LockScreen from './components/LockScreen'
@@ -30,6 +30,10 @@ import Plan from './screens/Plan'
 import Review from './screens/Review'
 import Rules from './screens/Rules'
 import Transactions from './screens/Transactions'
+import { SkeletonRows } from './components/Skeleton'
+
+// Uses the chart library, so it loads only when opened
+const Trends = lazy(() => import('./screens/Trends'))
 
 function App() {
   // undefined = still checking, null = logged out, Session = logged in
@@ -216,6 +220,17 @@ function LoggedIn({ email }: { email: string }) {
               setToast('N26 disconnected')
             }}
           />
+        )}
+        {route === 'trends' && (
+          <Suspense
+            fallback={
+              <div className="card p-[18px]">
+                <SkeletonRows count={5} />
+              </div>
+            }
+          >
+            <Trends categories={categories} groups={groups} version={version} onOpen={setViewing} />
+          </Suspense>
         )}
         {route === 'review' && (
           <Review

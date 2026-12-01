@@ -6,6 +6,7 @@ import {
   ArrowRightStartOnRectangleIcon,
   ArrowUpTrayIcon,
   BuildingLibraryIcon,
+  ChartBarIcon,
   FingerPrintIcon,
   InboxIcon,
   Square3Stack3DIcon,
@@ -80,6 +81,7 @@ function SideMenu({ open, route, email, onClose }: Props) {
           {section('Money')}
           <ul>
             {item('plan', 'Budgets and goal', TargetIcon, '#7fe0b0')}
+            {item('trends', 'Trends', ChartBarIcon, '#6fd3e8')}
             {item('bank', 'Bank connection', BuildingLibraryIcon, '#8fb0ff')}
             {item('review', 'To review', InboxIcon, '#c9b6ff')}
             {item('import', 'Import from N26', ArrowUpTrayIcon, '#6fd3e8')}

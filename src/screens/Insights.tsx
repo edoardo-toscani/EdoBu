@@ -18,6 +18,7 @@ import {
   TagIcon,
 } from '@heroicons/react/24/outline'
 import DrillSheet from '../components/DrillSheet'
+import MonthReview from '../components/MonthReview'
 import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
@@ -80,6 +81,7 @@ function Insights({ categories, groups, version, onOpen }: Props) {
   }, [version])
 
   const [open, setOpen] = useState<Insight | null>(null)
+  const [reviewing, setReviewing] = useState(false) // Month in Review open
   const ready = rows && budgets && hidden
   const insights = ready
     ? buildInsights({
@@ -115,6 +117,35 @@ function Insights({ categories, groups, version, onOpen }: Props) {
         <span className="font-semibold text-fg">{monthName}</span>
         {current ? ' so far' : ''}, compared with the months before.
       </p>
+      {!current && (
+        <button onClick={() => setReviewing(true)} className={`press hero-card flex items-center gap-3 px-4 py-3 text-left ${focusRing}`}>
+          <SparklesIcon className="size-5 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-[15px] font-semibold">{monthName} in review</span>
+          <ChevronRightIcon className="size-4 shrink-0 text-white/70" aria-hidden="true" />
+        </button>
+      )}
+      {reviewing && (
+        <MonthReview
+          year={shown.getFullYear()}
+          month={shown.getMonth()}
+          categories={categories}
+          groups={groups}
+          version={version}
+          onClose={() => setReviewing(false)}
+        />
+      )}
+
+      {/* Month by month, as charts */}
+      <a href="#/trends" className={`card flex items-center gap-3 px-4 py-3 ${focusRing}`}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
+          <ChartBarIcon className="size-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Trends</span>
+          <span className="block text-[13px] text-muted">Spending month by month, per group and category</span>
+        </span>
+        <ChevronRightIcon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+      </a>
 
       {error && <ErrorText>Couldn't load your history: {error}. Check your connection and reload the page.</ErrorText>}
       {!insights && !error && (

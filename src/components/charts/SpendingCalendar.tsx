@@ -85,12 +85,17 @@ function SpendingCalendar({ year, month, perDay, todayIndex, markers, onSelect }
           ))}
           More
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-positive" aria-hidden="true" /> Income expected
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full" style={{ background: amber }} aria-hidden="true" /> Subscription due
-        </span>
+        {/* The dots only appear in the month I'm in */}
+        {todayIndex >= 0 && (
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-positive" aria-hidden="true" /> Income expected
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full" style={{ background: amber }} aria-hidden="true" /> Subscription due
+            </span>
+          </>
+        )}
       </div>
     </div>
   )
