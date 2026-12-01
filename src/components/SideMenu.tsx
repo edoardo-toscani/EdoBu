@@ -5,6 +5,7 @@ import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import {
   ArrowRightStartOnRectangleIcon,
   ArrowUpTrayIcon,
+  BellIcon,
   BuildingLibraryIcon,
   ChartBarIcon,
   FingerPrintIcon,
@@ -97,6 +98,7 @@ function SideMenu({ open, route, email, onClose }: Props) {
         </div>
         <div>
           {section('Account')}
+          <ul>{item('notifications', 'Notifications', BellIcon, '#ffc27a')}</ul>
           <LockSwitch email={email} />
           <button
             onClick={() => supabase.auth.signOut()}

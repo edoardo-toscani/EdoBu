@@ -26,6 +26,7 @@ import Groups from './screens/Groups'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
 import Insights from './screens/Insights'
+import Notifications from './screens/Notifications'
 import Plan from './screens/Plan'
 import Review from './screens/Review'
 import Rules from './screens/Rules'
@@ -232,6 +233,7 @@ function LoggedIn({ email }: { email: string }) {
             <Trends categories={categories} groups={groups} version={version} onOpen={setViewing} />
           </Suspense>
         )}
+        {route === 'notifications' && <Notifications onChanged={setToast} />}
         {route === 'review' && (
           <Review
             categories={categories}
