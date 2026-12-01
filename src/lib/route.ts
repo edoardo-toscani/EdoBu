@@ -3,9 +3,9 @@
 // back button works and each screen has its own link.
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'transactions' | 'plan' | 'import' | 'categories' | 'groups' | 'rules'
+export type Route = 'home' | 'transactions' | 'plan' | 'insights' | 'import' | 'categories' | 'groups' | 'rules'
 
-const ROUTES: Route[] = ['transactions', 'plan', 'import', 'categories', 'groups', 'rules']
+const ROUTES: Route[] = ['transactions', 'plan', 'insights', 'import', 'categories', 'groups', 'rules']
 
 /** Old addresses that moved when the menu was introduced (Dec 2026) */
 const MOVED: Record<string, Route> = { budgets: 'plan', settings: 'home' }

@@ -1,16 +1,16 @@
 // Bottom navigation (DESIGN.md "Midnight"): a floating, blurred pill with the daily
-// tabs — Home · Activity · [+] · Plan · Import. Heroicons: outline normally, solid
+// tabs — Home · Activity · [+] · Plan · Insights. Heroicons: outline normally, solid
 // with a soft glow for the active tab. Everything else lives in the slide-in menu.
 import type { ComponentType, SVGProps } from 'react'
 import {
-  ArrowUpTrayIcon as ImportOutline,
   ChartPieIcon as PlanOutline,
+  SparklesIcon as InsightsOutline,
   HomeIcon as HomeOutline,
   QueueListIcon as ActivityOutline,
 } from '@heroicons/react/24/outline'
 import {
-  ArrowUpTrayIcon as ImportSolid,
   ChartPieIcon as PlanSolid,
+  SparklesIcon as InsightsSolid,
   HomeIcon as HomeSolid,
   PlusIcon,
   QueueListIcon as ActivitySolid,
@@ -59,7 +59,7 @@ function BottomNav({ route, onAdd }: Props) {
           </button>
         </li>
         {link('plan', 'Plan', PlanOutline, PlanSolid)}
-        {link('import', 'Import', ImportOutline, ImportSolid)}
+        {link('insights', 'Insights', InsightsOutline, InsightsSolid)}
       </ul>
     </nav>
   )

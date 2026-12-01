@@ -1,19 +1,26 @@
-// Plan tab: the savings goal, and monthly limits per group or category with this
-// month's progress. (Subscriptions join it in Phase D.)
+// Plan tab: the savings goal, monthly limits per group or category with this
+// month's progress, and subscriptions found automatically.
 import { useCallback, useState, type FormEvent } from 'react'
 import BudgetForm from '../components/BudgetForm'
 import BudgetRows from '../components/BudgetRows'
 import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
+import SubscriptionsCard from '../components/SubscriptionsCard'
 import Sheet from '../components/Sheet'
 import { SkeletonRows } from '../components/Skeleton'
 import { fieldClass, haptic, secondaryButton } from '../components/ui'
 import { budgetStatuses, saveSavingsGoal, spendingEntries, useBudgets } from '../lib/budgets'
 import { useMonthTransactions } from '../lib/data'
 import { currentMonth, monthLabel } from '../lib/format'
-import type { Budget, Category, Group } from '../lib/types'
+import type { Budget, Category, Group, Transaction } from '../lib/types'
 
-type Props = { categories: Category[]; groups: Group[]; version: number; onChanged: (message: string) => void }
+type Props = {
+  categories: Category[]
+  groups: Group[]
+  version: number
+  onChanged: (message: string) => void
+  onOpen: (t: Transaction) => void // open a transaction (from a subscription's payments)
+}
 
 /** "Save __% of income": empty = no goal. */
 function SavingsGoalForm({ goal, onChanged }: { goal: number | null; onChanged: (message: string) => void }) {
@@ -62,7 +69,7 @@ function SavingsGoalForm({ goal, onChanged }: { goal: number | null; onChanged: 
   )
 }
 
-function Plan({ categories, groups, version, onChanged }: Props) {
+function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
   const { budgets, goal, error } = useBudgets(version)
   const month = currentMonth()
   const { rows } = useMonthTransactions(month, version)
@@ -98,6 +105,9 @@ function Plan({ categories, groups, version, onChanged }: Props) {
         )}
         {statuses && statuses.length > 0 && <BudgetRows statuses={statuses} onSelect={(s) => setEditing(s.budget)} />}
       </section>
+
+      {/* Subscriptions, found automatically */}
+      <SubscriptionsCard categories={categories} version={version} onOpen={onOpen} onChanged={onChanged} />
 
       {editing && budgets && (
         <Sheet title={editing === 'new' ? 'New budget' : 'Edit budget'} onClose={close}>

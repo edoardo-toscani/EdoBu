@@ -23,6 +23,7 @@ import Categories from './screens/Categories'
 import Groups from './screens/Groups'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
+import Insights from './screens/Insights'
 import Plan from './screens/Plan'
 import Rules from './screens/Rules'
 import Transactions from './screens/Transactions'
@@ -148,6 +149,7 @@ function LoggedIn({ email }: { email: string }) {
       <main className={`mx-auto px-4 pt-6 pb-32 ${route === 'home' ? 'max-w-[1100px]' : 'max-w-md'}`}>
         {route === 'home' && <Home {...screenProps} groups={groups} />}
         {route === 'transactions' && <Transactions {...screenProps} />}
+        {route === 'insights' && <Insights categories={categories} groups={groups} version={version} onOpen={setViewing} />}
         {route === 'import' && (
           <ImportScreen
             categories={categories}
@@ -162,7 +164,9 @@ function LoggedIn({ email }: { email: string }) {
         )}
         {route === 'groups' && <Groups groups={groups} categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
-        {route === 'plan' && <Plan categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} />}
+        {route === 'plan' && (
+          <Plan categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} onOpen={setViewing} />
+        )}
       </main>
 
       <BottomNav route={route} onAdd={() => setEditing('new')} />
