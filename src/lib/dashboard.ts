@@ -1,22 +1,15 @@
 // All the numbers on the dashboard for one period (week, month or year),
 // worked out from its transactions. Everything is added up in cents,
 // so 0,10 + 0,20 is exactly 0,30.
-import { GROUP_COLOURS, GROUP_LABELS, SPEND_GROUPS, categoryColour } from './categories'
+import { categoryColour } from './categories'
+import { groupColour } from './groups'
 import { bucketIndex, buckets, daysBetween, fromISODate, isCurrentPeriod, shiftPeriod, type Period } from './period'
-import type { Category, SpendGroup, Transaction } from './types'
+import type { Category, Group, Transaction } from './types'
 
 export type Slice = { key: string; name: string; colour: string; amount: number }
 
-/** The parts of the Needs/Fun/Fixed bar. "uncategorized" = spending not sorted yet. */
-export type GroupKey = SpendGroup | 'none' | 'uncategorized'
-
-export const GROUP_ORDER: GroupKey[] = [...SPEND_GROUPS, 'none', 'uncategorized']
-
-export const groupName = (g: GroupKey) =>
-  g === 'none' ? 'No group' : g === 'uncategorized' ? 'Not sorted yet' : GROUP_LABELS[g]
-
-export const groupColour = (g: GroupKey) =>
-  g === 'none' ? 'var(--color-pencil)' : g === 'uncategorized' ? 'var(--color-cat-none)' : GROUP_COLOURS[g]
+/** One part of the groups bar: one of my groups, "No group" or "Not sorted yet". */
+export type GroupPart = { key: string; name: string; colour: string; amount: number }
 
 export type TrendPoint = { index: number; label: string; tooltip: string; amount: number }
 
@@ -28,7 +21,7 @@ export type Dashboard = {
   savingsRate: number | null // left ÷ income; null when there was no income
   categories: Slice[] // top 7 categories + "Other", largest first
   uncategorized: number // spending with no category yet
-  groups: Record<GroupKey, number>
+  groups: GroupPart[] // my groups largest first, then "No group" and "Not sorted yet"
   trend: TrendPoint[] // spending per day (week, month) or per month (year)
   comparison: { previous: number; change: number | null; samePoint: boolean }
 }
@@ -47,6 +40,7 @@ export function buildDashboard(
   rows: Transaction[],
   previousRows: Transaction[],
   categories: Category[],
+  groupList: Group[],
 ): Dashboard {
   const byId = new Map(categories.map((c) => [c.id, c]))
   const points = buckets(period)
@@ -55,7 +49,8 @@ export function buildDashboard(
   let outCents = 0
   let incomeCents = 0
   const perCategory = new Map<string, number>()
-  const groups: Record<GroupKey, number> = { needs: 0, fun: 0, fixed: 0, none: 0, uncategorized: 0 }
+  const perGroup = new Map<string, number>() // group id, 'none' or 'uncategorized' -> cents
+  const addToGroup = (key: string, cents: number) => perGroup.set(key, (perGroup.get(key) ?? 0) + cents)
   const trend = points.map(() => 0)
 
   for (const t of rows) {
@@ -73,9 +68,9 @@ export function buildDashboard(
     trend[bucketIndex(period, t.date)] += cents
     if (category) {
       perCategory.set(category.id, (perCategory.get(category.id) ?? 0) + cents)
-      groups[category.spend_group ?? 'none'] += cents
+      addToGroup(category.group_id ?? 'none', cents)
     } else {
-      groups.uncategorized += cents
+      addToGroup('uncategorized', cents)
     }
   }
 
@@ -91,6 +86,16 @@ export function buildDashboard(
     slices.push({ key: 'other', name: `Other (${count} more)`, colour: 'var(--color-cat-none)', amount: restCents / 100 })
   }
 
+  // Groups bar: my groups largest first, then the two "leftover" parts at the end
+  const groups: GroupPart[] = groupList
+    .map((g) => ({ key: g.id, name: g.name, colour: groupColour(g), amount: (perGroup.get(g.id) ?? 0) / 100 }))
+    .filter((g) => g.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
+  const none = (perGroup.get('none') ?? 0) / 100
+  const unsorted = (perGroup.get('uncategorized') ?? 0) / 100
+  if (none > 0) groups.push({ key: 'none', name: 'No group', colour: 'var(--color-pencil)', amount: none })
+  if (unsorted > 0) groups.push({ key: 'uncategorized', name: 'Not sorted yet', colour: 'var(--color-cat-none)', amount: unsorted })
+
   const left = (inCents - outCents) / 100
   const income = incomeCents / 100
 
@@ -101,8 +106,8 @@ export function buildDashboard(
     income,
     savingsRate: income > 0 ? left / income : null,
     categories: slices,
-    uncategorized: groups.uncategorized / 100,
-    groups: Object.fromEntries(GROUP_ORDER.map((g) => [g, groups[g] / 100])) as Record<GroupKey, number>,
+    uncategorized: unsorted,
+    groups,
     trend: points.map((p, i) => ({ ...p, amount: trend[i] / 100 })),
     comparison: compare(period, outCents, previousRows, byId),
   }

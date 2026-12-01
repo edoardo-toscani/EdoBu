@@ -7,12 +7,14 @@ import RuleOffer, { type RuleOfferInfo } from './components/RuleOffer'
 import Sheet from './components/Sheet'
 import TransactionForm from './components/TransactionForm'
 import { fetchCategories, loadCategories } from './lib/categories'
+import { fetchGroups } from './lib/groups'
 import { useRoute } from './lib/route'
 import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
-import type { Category, Transaction } from './lib/types'
+import type { Category, Group, Transaction } from './lib/types'
 import Login from './Login'
 import Categories from './screens/Categories'
+import Groups from './screens/Groups'
 import Home from './screens/Home'
 import ImportScreen from './screens/ImportScreen'
 import Rules from './screens/Rules'
@@ -39,6 +41,7 @@ function App() {
 function LoggedIn({ email }: { email: string }) {
   const route = useRoute()
   const [categories, setCategories] = useState<Category[] | null>(null)
+  const [groups, setGroups] = useState<Group[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null) // what the panel shows
   const [version, setVersion] = useState(0) // goes up after each change so lists reload
@@ -47,8 +50,12 @@ function LoggedIn({ email }: { email: string }) {
   const closeRuleOffer = useCallback(() => setRuleOffer(null), [])
 
   useEffect(() => {
+    // Categories first: for a new account this also creates the starting groups
     loadCategories()
-      .then(setCategories)
+      .then(async (loaded) => {
+        setGroups(await fetchGroups())
+        setCategories(loaded)
+      })
       .catch((e: Error) => setLoadError(e.message))
   }, [])
 
@@ -77,9 +84,10 @@ function LoggedIn({ email }: { email: string }) {
   // After a category or rule changes: reload categories (names/colours show
   // everywhere) and bump version so lists reload too.
   function handleSettingsChanged(message: string) {
-    fetchCategories()
-      .then((fresh) => {
+    Promise.all([fetchCategories(), fetchGroups()])
+      .then(([fresh, freshGroups]) => {
         setCategories(fresh)
+        setGroups(freshGroups)
         setVersion((v) => v + 1)
         setToast(message)
       })
@@ -93,7 +101,7 @@ function LoggedIn({ email }: { email: string }) {
       </p>
     )
   }
-  if (!categories) return null
+  if (!categories || !groups) return null
 
   const screenProps = { categories, version, onEdit: setEditing }
 
@@ -101,7 +109,7 @@ function LoggedIn({ email }: { email: string }) {
     <>
       {/* The dashboard gets two columns on a laptop (max ~1100px); other screens stay phone-width */}
       <main className={`mx-auto px-4 pt-6 pb-32 ${route === 'home' ? 'max-w-[1100px]' : 'max-w-md'}`}>
-        {route === 'home' && <Home {...screenProps} />}
+        {route === 'home' && <Home {...screenProps} groups={groups} />}
         {route === 'transactions' && <Transactions {...screenProps} />}
         {route === 'import' && (
           <ImportScreen
@@ -113,7 +121,10 @@ function LoggedIn({ email }: { email: string }) {
           />
         )}
         {route === 'settings' && <Settings email={email} />}
-        {route === 'categories' && <Categories categories={categories} onChanged={handleSettingsChanged} />}
+        {route === 'categories' && (
+          <Categories categories={categories} groups={groups} onChanged={handleSettingsChanged} />
+        )}
+        {route === 'groups' && <Groups groups={groups} categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
       </main>
 

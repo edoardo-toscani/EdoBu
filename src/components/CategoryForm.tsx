@@ -2,9 +2,6 @@
 import { useState, type FormEvent } from 'react'
 import {
   COLOUR_SLOTS,
-  GROUP_HINTS,
-  GROUP_LABELS,
-  SPEND_GROUPS,
   TYPE_HINTS,
   TYPE_LABELS,
   countUsage,
@@ -12,7 +9,8 @@ import {
   leastUsedColour,
   saveCategory,
 } from '../lib/categories'
-import type { Category, CategoryType, SpendGroup } from '../lib/types'
+import { groupColour } from '../lib/groups'
+import type { Category, CategoryType, Group } from '../lib/types'
 import ConfirmDelete from './ConfirmDelete'
 import ErrorText from './ErrorText'
 import { fieldClass, focusRing, primaryButton } from './ui'
@@ -20,6 +18,7 @@ import { fieldClass, focusRing, primaryButton } from './ui'
 type Props = {
   category: Category | null // null = creating a new one
   categories: Category[]
+  groups: Group[]
   onDone: (message: string) => void
 }
 
@@ -31,11 +30,11 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
-function CategoryForm({ category, categories, onDone }: Props) {
+function CategoryForm({ category, categories, groups, onDone }: Props) {
   const [name, setName] = useState(category?.name ?? '')
   const [type, setType] = useState<CategoryType>(category?.type ?? 'expense')
   const [color, setColor] = useState(category?.color ?? leastUsedColour(categories))
-  const [group, setGroup] = useState<SpendGroup | null>(category?.spend_group ?? null)
+  const [groupId, setGroupId] = useState<string | null>(category?.group_id ?? null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [usage, setUsage] = useState<{ transactions: number; rules: number } | null>(null)
@@ -49,7 +48,7 @@ function CategoryForm({ category, categories, onDone }: Props) {
       name: trimmed,
       type,
       color,
-      spend_group: type === 'expense' ? group : null, // only expenses have a group
+      group_id: type === 'expense' ? groupId : null, // only expenses have a group
     })
     setBusy(false)
     if (problem) return setError(problem)
@@ -95,27 +94,25 @@ function CategoryForm({ category, categories, onDone }: Props) {
         ))}
       </fieldset>
 
-      {/* Spending group: only for expenses */}
+      {/* Spending group: only for expenses. One tap, like picking a category. */}
       {type === 'expense' && (
         <fieldset>
           <legend className="mb-2 text-sm text-pencil">Group</legend>
-          <div role="radiogroup" className="grid grid-cols-4 gap-1 rounded-md border border-grid p-1">
-            {[...SPEND_GROUPS, null].map((g) => (
+          <div className="flex flex-wrap gap-2">
+            {[...groups, null].map((g) => (
               <button
-                key={g ?? 'none'}
+                key={g?.id ?? 'none'}
                 type="button"
-                role="radio"
-                aria-checked={group === g}
-                onClick={() => setGroup(g)}
-                className={`rounded py-2 text-sm font-semibold text-pencil aria-checked:bg-ink aria-checked:text-paper ${focusRing}`}
+                aria-pressed={groupId === (g?.id ?? null)}
+                onClick={() => setGroupId(g?.id ?? null)}
+                className={`flex items-center gap-2 rounded-full border border-grid px-3 py-1.5 text-sm text-graphite aria-pressed:border-ink aria-pressed:bg-ink/10 aria-pressed:font-semibold aria-pressed:text-ink ${focusRing}`}
               >
-                {g ? GROUP_LABELS[g] : 'None'}
+                {g && <span className="size-2.5 rounded-full" style={{ backgroundColor: groupColour(g) }} aria-hidden="true" />}
+                {g ? g.name : 'No group'}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[13px] text-pencil">
-            {group ? GROUP_HINTS[group] : 'Not counted in Needs, Fun or Fixed. Good for mixed things.'}
-          </p>
+          <p className="mt-2 text-[13px] text-pencil">Create or rename groups in Settings → Groups.</p>
         </fieldset>
       )}
 

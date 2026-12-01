@@ -2,8 +2,13 @@
 
 export type CategoryType = 'income' | 'expense' | 'reimbursement' | 'transfer' | 'held'
 
-/** Bigger group an expense belongs to (see 0003_spending_groups.sql) */
-export type SpendGroup = 'needs' | 'fun' | 'fixed'
+/** A group of expense categories I define myself, e.g. "Food out" (see 0004_editable_groups.sql) */
+export type Group = {
+  id: string
+  name: string
+  color: string | null // chart colour slot "1"–"8" from DESIGN.md
+  position: number // order in lists
+}
 
 export type Category = {
   id: string
@@ -11,7 +16,7 @@ export type Category = {
   type: CategoryType
   color: string | null // chart colour slot "1"–"8" from DESIGN.md
   icon: string | null
-  spend_group: SpendGroup | null // only for expense categories
+  group_id: string | null // only expense categories have a group
 }
 
 export type Direction = 'in' | 'out'

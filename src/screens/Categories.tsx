@@ -3,14 +3,15 @@ import { useCallback, useState } from 'react'
 import CategoryForm from '../components/CategoryForm'
 import Sheet from '../components/Sheet'
 import { focusRing, secondaryButton } from '../components/ui'
-import { GROUP_LABELS, TYPE_LABELS, categoryColour } from '../lib/categories'
-import type { Category, CategoryType } from '../lib/types'
+import { TYPE_LABELS, categoryColour } from '../lib/categories'
+import type { Category, CategoryType, Group } from '../lib/types'
 
-type Props = { categories: Category[]; onChanged: (message: string) => void }
+type Props = { categories: Category[]; groups: Group[]; onChanged: (message: string) => void }
 
 const TYPES = Object.keys(TYPE_LABELS) as CategoryType[]
 
-function Categories({ categories, onChanged }: Props) {
+function Categories({ categories, groups, onChanged }: Props) {
+  const groupName = new Map(groups.map((g) => [g.id, g.name]))
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
   const close = useCallback(() => setEditing(null), [])
 
@@ -43,7 +44,7 @@ function Categories({ categories, onChanged }: Props) {
                     >
                       <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: categoryColour(c) }} aria-hidden="true" />
                       <span className="flex-1">{c.name}</span>
-                      {c.spend_group && <span className="text-[13px] text-pencil">{GROUP_LABELS[c.spend_group]}</span>}
+                      {c.group_id && <span className="text-[13px] text-pencil">{groupName.get(c.group_id)}</span>}
                       <span className="text-pencil" aria-hidden="true">
                         ›
                       </span>
@@ -61,6 +62,7 @@ function Categories({ categories, onChanged }: Props) {
           <CategoryForm
             category={editing === 'new' ? null : editing}
             categories={categories}
+            groups={groups}
             onDone={(message) => {
               setEditing(null)
               onChanged(message)

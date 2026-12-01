@@ -4,8 +4,8 @@ import { HomeIcon, ImportIcon, ListIcon, PlusIcon, SettingsIcon } from './Icons'
 
 type Props = { route: Route; onAdd: () => void }
 
-// Categories and Rules live inside Settings, so Settings stays highlighted there
-const SECTION: Partial<Record<Route, Route>> = { categories: 'settings', rules: 'settings' }
+// Categories, Groups and Rules live inside Settings, so Settings stays highlighted there
+const SECTION: Partial<Record<Route, Route>> = { categories: 'settings', groups: 'settings', rules: 'settings' }
 
 function BottomNav({ route, onAdd }: Props) {
   const section = SECTION[route] ?? route

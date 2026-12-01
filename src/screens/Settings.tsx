@@ -23,6 +23,7 @@ function Settings({ email }: { email: string }) {
 
       <ul className="border-b border-grid pb-3">
         {link('#/categories', 'Categories', 'Create, rename, recolour or delete')}
+        {link('#/groups', 'Groups', 'Add up related categories, like Food out')}
         {link('#/rules', 'Rules', 'Sort imported transactions automatically')}
       </ul>
 

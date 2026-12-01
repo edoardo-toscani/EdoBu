@@ -9,7 +9,7 @@ import TrendChart from '../components/charts/TrendChart'
 import ErrorText from '../components/ErrorText'
 import TransactionList from '../components/TransactionList'
 import { focusRing } from '../components/ui'
-import { GROUP_ORDER, buildDashboard, groupName } from '../lib/dashboard'
+import { buildDashboard } from '../lib/dashboard'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, formatSigned } from '../lib/format'
 import {
@@ -28,10 +28,10 @@ import {
   type Period,
   type PeriodKind,
 } from '../lib/period'
-import type { Category, Transaction } from '../lib/types'
+import type { Category, Group, Transaction } from '../lib/types'
 import { useCountUp } from '../lib/useCountUp'
 
-type Props = { categories: Category[]; version: number; onEdit: (t: Transaction) => void }
+type Props = { categories: Category[]; groups: Group[]; version: number; onEdit: (t: Transaction) => void }
 
 const RECENT_COUNT = 8
 
@@ -43,7 +43,7 @@ const percent = (fraction: number) => {
     : `${Math.round(value)}%`
 }
 
-function Home({ categories, version, onEdit }: Props) {
+function Home({ categories, groups, version, onEdit }: Props) {
   // What I'm looking at = a kind (week/month/year) + a date I've moved to (the "anchor").
   // Switching kind keeps the anchor: May -> Year -> Month brings me back to May.
   const [kind, setKind] = useState<PeriodKind>(rememberedKind)
@@ -55,7 +55,7 @@ function Home({ categories, version, onEdit }: Props) {
   const thisPeriod = useRangeTransactions(range.start, range.end, version)
   const lastPeriod = useRangeTransactions(previousRange.start, previousRange.end, version)
 
-  const d = buildDashboard(period, thisPeriod.rows ?? [], lastPeriod.rows ?? [], categories)
+  const d = buildDashboard(period, thisPeriod.rows ?? [], lastPeriod.rows ?? [], categories, groups)
   // Income arrives once or twice a month, so most weeks have none: "left" would
   // show red every week. A week's big number is what I spent instead.
   const showSpent = period.kind === 'week'
@@ -190,7 +190,7 @@ function Home({ categories, version, onEdit }: Props) {
           {d.moneyOut > 0 ? (
             <>
               <ChartSection
-                title="Needs, fun and fixed"
+                title="By group"
                 subtitle={
                   d.uncategorized > 0 && (
                     <>
@@ -201,12 +201,12 @@ function Home({ categories, version, onEdit }: Props) {
                     </>
                   )
                 }
-                chart={<GroupBar groups={d.groups} />}
+                chart={<GroupBar parts={d.groups} />}
                 tableHeading="Group"
-                table={GROUP_ORDER.filter((g) => d.groups[g] > 0).map((g) => ({
-                  label: groupName(g),
-                  amount: d.groups[g],
-                  extra: `${Math.round((d.groups[g] / d.moneyOut) * 100)}%`,
+                table={d.groups.map((g) => ({
+                  label: g.name,
+                  amount: g.amount,
+                  extra: `${Math.round((g.amount / d.moneyOut) * 100)}%`,
                 }))}
               />
 
