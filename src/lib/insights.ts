@@ -4,6 +4,7 @@
 import { budgetStatuses, spendingEntries } from './budgets'
 import { formatMoney, toISODate } from './format'
 import { fromISODate } from './period'
+import { originalId } from './splits'
 import type { Subscription } from './subscriptions'
 import type { Budget, Category, Group, Transaction } from './types'
 
@@ -26,7 +27,12 @@ type Input = {
   budgets: Budget[]
   goal: number | null // savings goal as a fraction, e.g. 0.2
   subscriptions: Subscription[]
+  /**
+   * The month to look at, given as its last day to consider: today for the current
+   * month, or the last day of a finished month (then the notes speak in the past).
+   */
   today?: Date
+  current?: boolean // false for a finished month
 }
 
 const cents = (list: Transaction[]) => list.reduce((sum, t) => sum + Math.round(t.amount * 100), 0) / 100
@@ -34,12 +40,16 @@ const pct = (fraction: number) => `${Math.round(Math.abs(fraction) * 100)}%`
 const monthKey = (iso: string) => iso.slice(0, 7) // "2026-11"
 const dayOfMonth = (iso: string) => Number(iso.slice(8, 10))
 
-export function buildInsights({ transactions, categories, groups, budgets, goal, subscriptions, today = new Date() }: Input): Insight[] {
+export function buildInsights({ transactions, categories, groups, budgets, goal, subscriptions, today = new Date(), current = true }: Input): Insight[] {
   const todayIso = toISODate(today)
   const thisMonth = monthKey(todayIso)
   const day = dayOfMonth(todayIso) // how far into the month we are
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
   const byId = new Map(categories.map((c) => [c.id, c]))
+  // Wording: "so far this month" for the current month, "in November" for a finished one
+  const monthWord = current ? 'this month' : `in ${today.toLocaleDateString('en-GB', { month: 'long' })}`
+  const soFar = current ? ' so far' : ''
+  const byThisPoint = current ? 'by this point in a usual month' : 'in a usual month'
 
   const spending = spendingEntries(transactions, categories) // money out, split parts on their own
   const nowSpending = spending.filter((t) => monthKey(t.date) === thisMonth)
@@ -64,7 +74,7 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
         insight: {
           id: `up-${c.id}`, tone: 'warn', icon: 'up', entries,
           title: `${c.name} is up ${pct(now / usual - 1)}`,
-          body: `${formatMoney(now)} so far, against about ${formatMoney(usual)} by this point in a usual month.`,
+          body: `${formatMoney(now)}${soFar}, against about ${formatMoney(usual)} ${byThisPoint}.`,
         },
       })
     } else if (usual >= 20 && now <= usual * 0.6 && day >= 7) {
@@ -72,11 +82,11 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
         size: usual - now,
         insight: {
           id: `down-${c.id}`, tone: 'good', icon: 'down', entries,
-          title: now === 0 ? `No ${c.name} so far this month` : `${c.name} is down ${pct(1 - now / usual)}`,
+          title: now === 0 ? `No ${c.name}${soFar} ${monthWord}` : `${c.name} is down ${pct(1 - now / usual)}`,
           body:
             now === 0
-              ? `Usually about ${formatMoney(usual)} by this point in the month.`
-              : `${formatMoney(now)} so far, against about ${formatMoney(usual)} by this point in a usual month.`,
+              ? `Usually about ${formatMoney(usual)} ${current ? 'by this point in the month' : 'a month'}.`
+              : `${formatMoney(now)}${soFar}, against about ${formatMoney(usual)} ${byThisPoint}.`,
         },
       })
     }
@@ -90,8 +100,8 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
     for (const s of budgetStatuses(budgets, nowSpending, categories, groups)) {
       const projected = (s.spent / day) * daysInMonth
       if (s.state === 'over') {
-        out.push({ id: `budget-${s.budget.id}`, tone: 'warn', icon: 'budget', entries: s.entries, title: `${s.name} is over budget`, body: `${formatMoney(s.spent)} spent of ${formatMoney(s.budget.amount)} this month.` })
-      } else if (projected > s.budget.amount * 1.05) {
+        out.push({ id: `budget-${s.budget.id}`, tone: 'warn', icon: 'budget', entries: s.entries, title: `${s.name} is over budget`, body: `${formatMoney(s.spent)} spent of ${formatMoney(s.budget.amount)} ${monthWord}.` })
+      } else if (current && projected > s.budget.amount * 1.05) {
         out.push({
           id: `pace-${s.budget.id}`, tone: 'warn', icon: 'budget', entries: s.entries,
           title: `${s.name} may run over`,
@@ -108,13 +118,17 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
     const rate = (inNow - cents(nowSpending)) / incomeNow
     out.push(
       rate >= goal
-        ? { id: 'savings', tone: 'good', icon: 'savings', title: `On track: ${pct(rate)} saved`, body: `Above your goal of ${pct(goal)}. Keep it up for the rest of the month.` }
-        : { id: 'savings', tone: 'warn', icon: 'savings', title: `${pct(rate)} saved so far`, body: `Your goal is ${pct(goal)}. Spending ${formatMoney((rate - goal) * -incomeNow)} less this month would get you there.` },
+        ? current
+          ? { id: 'savings', tone: 'good', icon: 'savings', title: `On track: ${pct(rate)} saved`, body: `Above your goal of ${pct(goal)}. Keep it up for the rest of the month.` }
+          : { id: 'savings', tone: 'good', icon: 'savings', title: `Goal reached: ${pct(rate)} saved`, body: `Above your goal of ${pct(goal)} ${monthWord}.` }
+        : current
+          ? { id: 'savings', tone: 'warn', icon: 'savings', title: `${pct(rate)} saved so far`, body: `Your goal is ${pct(goal)}. Spending ${formatMoney((rate - goal) * -incomeNow)} less this month would get you there.` }
+          : { id: 'savings', tone: 'warn', icon: 'savings', title: `${pct(rate)} saved ${monthWord}`, body: `Below your goal of ${pct(goal)}, by ${formatMoney((rate - goal) * -incomeNow)}.` },
     )
   }
 
   // 4. Subscriptions: what they cost, and anything due in the next 3 days
-  if (subscriptions.length) {
+  if (current && subscriptions.length) {
     const total = subscriptions.reduce((sum, s) => sum + s.amount, 0)
     const usualIncome = previousMonths.map(income).reduce((a, b) => a + b, 0) / previousMonths.length
     const soon = subscriptions.filter((s) => (fromISODate(s.next).getTime() - fromISODate(todayIso).getTime()) / 86_400_000 <= 3)
@@ -127,25 +141,34 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
     })
   }
 
-  // 5. Top shop and biggest purchase this month
-  const shops = new Map<string, Transaction[]>()
-  for (const t of nowSpending) if (t.merchant) shops.set(t.merchant, [...(shops.get(t.merchant) ?? []), t])
+  // 5. Top shop and biggest purchase this month. A split payment (e.g. one Amazon
+  // order in three parts) counts as ONE visit / ONE purchase here.
+  const payments = new Map<string, Transaction[]>() // original transaction id -> its spending parts
+  for (const t of nowSpending) payments.set(originalId(t.id), [...(payments.get(originalId(t.id)) ?? []), t])
+  const visits = [...payments.values()].map((parts) => ({ parts, total: cents(parts), first: parts[0] }))
+
+  const shops = new Map<string, typeof visits>()
+  for (const v of visits) if (v.first.merchant) shops.set(v.first.merchant, [...(shops.get(v.first.merchant) ?? []), v])
   // Top shop among the ones visited at least twice (one big purchase is covered below)
-  const topShop = [...shops.entries()].filter(([, visits]) => visits.length >= 2).sort((a, b) => cents(b[1]) - cents(a[1]))[0]
+  const topShop = [...shops.entries()]
+    .filter(([, list]) => list.length >= 2)
+    .sort((a, b) => b[1].reduce((sum, v) => sum + v.total, 0) - a[1].reduce((sum, v) => sum + v.total, 0))[0]
   if (topShop) {
+    const [name, list] = topShop
     out.push({
-      id: 'shop', tone: 'neutral', icon: 'shop', entries: topShop[1],
-      title: `Top shop: ${topShop[0]}`,
-      body: `${formatMoney(cents(topShop[1]))} over ${topShop[1].length} visits this month.`,
+      id: 'shop', tone: 'neutral', icon: 'shop', entries: list.flatMap((v) => v.parts),
+      title: `Top shop: ${name}`,
+      body: `${formatMoney(list.reduce((sum, v) => sum + v.total, 0))} over ${list.length} visits ${monthWord}.`,
     })
   }
-  const biggest = [...nowSpending].sort((a, b) => b.amount - a.amount)[0]
-  if (biggest && biggest.amount >= 20) {
-    const when = fromISODate(biggest.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const biggest = [...visits].sort((a, b) => b.total - a.total)[0]
+  if (biggest && biggest.total >= 20) {
+    const when = fromISODate(biggest.first.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    const what = biggest.parts.length > 1 ? biggest.first.merchant : biggest.first.note || biggest.first.merchant
     out.push({
-      id: 'biggest', tone: 'neutral', icon: 'purchase', entries: [biggest],
-      title: `Biggest purchase: ${formatMoney(biggest.amount)}`,
-      body: `${biggest.note || biggest.merchant || 'A payment'} on ${when}.`,
+      id: 'biggest', tone: 'neutral', icon: 'purchase', entries: biggest.parts,
+      title: `Biggest purchase: ${formatMoney(biggest.total)}`,
+      body: `${what || 'A payment'} on ${when}${biggest.parts.length > 1 ? `, split into ${biggest.parts.length} parts` : ''}.`,
     })
   }
 
@@ -153,7 +176,7 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
   const spendDays = new Set(nowSpending.map((t) => t.date))
   const calmDays = day - spendDays.size
   if (day >= 7 && calmDays >= 3) {
-    out.push({ id: 'calm', tone: 'good', icon: 'calm', title: `${calmDays} days without spending`, body: `Out of ${day} days so far this month.` })
+    out.push({ id: 'calm', tone: 'good', icon: 'calm', title: `${calmDays} days without spending`, body: current ? `Out of ${day} days so far this month.` : `Out of ${day} days ${monthWord}.` })
   }
 
   // 7. The weekday I spend most on (last 3 months, needs enough data)
@@ -173,12 +196,12 @@ export function buildInsights({ transactions, categories, groups, budgets, goal,
     out.push({
       id: 'unsorted', tone: 'neutral', icon: 'unsorted', entries: unsorted,
       title: `${unsorted.length} ${unsorted.length === 1 ? 'payment' : 'payments'} to sort`,
-      body: `${formatMoney(cents(unsorted))} this month has no category yet, so it's missing from your groups and budgets.`,
+      body: `${formatMoney(cents(unsorted))} ${monthWord} has no category yet, so it's missing from your groups and budgets.`,
     })
   }
 
-  // 9. Last month in one line (useful early in a month, when there's little to say yet)
-  const last = previousMonths[0]
+  // 9. A month in one line: last month (useful early in a month), or the month itself once it's over
+  const last = current ? previousMonths[0] : thisMonth
   const lastOut = cents(spending.filter((t) => monthKey(t.date) === last))
   const lastIn = cents(transactions.filter((t) => t.direction === 'in' && monthKey(t.date) === last && !['transfer', 'held'].includes(byId.get(t.category_id ?? '')?.type ?? '')))
   if (lastOut > 0 || lastIn > 0) {

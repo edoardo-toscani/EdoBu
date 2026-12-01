@@ -94,3 +94,11 @@ export async function hideSubscription(key: string, alreadyHidden: string[]): Pr
     .upsert({ hidden_subscriptions: [...new Set([...alreadyHidden, key])], updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
   return error ? `${error.message}. Check your connection and try again.` : ''
 }
+
+/** Undo "Not a subscription": it shows up again (if it's still being paid). */
+export async function unhideSubscription(key: string, alreadyHidden: string[]): Promise<string> {
+  const { error } = await supabase
+    .from('user_settings')
+    .upsert({ hidden_subscriptions: alreadyHidden.filter((k) => k !== key), updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+  return error ? `${error.message}. Check your connection and try again.` : ''
+}

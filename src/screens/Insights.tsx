@@ -4,6 +4,7 @@
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import {
   ArrowPathIcon,
+  ChevronLeftIcon,
   ArrowTrendingDownIcon,
   ArrowTrendingUpIcon,
   BanknotesIcon,
@@ -20,10 +21,10 @@ import DrillSheet from '../components/DrillSheet'
 import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
-import { rowButton } from '../components/ui'
+import { focusRing, rowButton } from '../components/ui'
 import { useBudgets } from '../lib/budgets'
 import { useRangeTransactions } from '../lib/data'
-import { toISODate } from '../lib/format'
+import { monthLabel, toISODate } from '../lib/format'
 import { buildInsights, type Insight, type InsightTone } from '../lib/insights'
 import { originalId } from '../lib/splits'
 import { detectSubscriptions, fetchHiddenSubscriptions } from '../lib/subscriptions'
@@ -58,9 +59,17 @@ function Insights({ categories, groups, version, onOpen }: Props) {
     from.setMonth(from.getMonth() - 13)
     const until = new Date()
     until.setDate(until.getDate() + 1)
-    const monthName = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-    return { start: toISODate(from), end: toISODate(until), monthName }
+    return { start: toISODate(from), end: toISODate(until), now: new Date() }
   })
+  // Which month to look at: 0 = this month, 1 = last month, … (up to 9 back, so there's history to compare with)
+  const [back, setBack] = useState(0)
+  const MAX_BACK = 9
+  const current = back === 0
+  const month = { year: range.now.getFullYear(), month: range.now.getMonth() - back }
+  const shown = new Date(month.year, month.month, 1)
+  const monthName = monthLabel({ year: shown.getFullYear(), month: shown.getMonth() })
+  // For a finished month, look at it as of its last day
+  const asOf = current ? range.now : new Date(shown.getFullYear(), shown.getMonth() + 1, 0)
   const { rows, error } = useRangeTransactions(range.start, range.end, version)
   const { budgets, goal } = useBudgets(version)
   const [hidden, setHidden] = useState<string[] | null>(null)
@@ -80,15 +89,32 @@ function Insights({ categories, groups, version, onOpen }: Props) {
         budgets,
         goal,
         subscriptions: detectSubscriptions(rows, hidden),
+        today: asOf,
+        current,
       })
     : null
   const byId = new Map((rows ?? []).map((t) => [t.id, t]))
-  const monthName = range.monthName
+  const arrowClass = `press grid size-10 place-items-center rounded-xl bg-raised text-accent disabled:text-muted/30 ${focusRing}`
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <ScreenHeader title="Insights" />
-      <p className="-mt-1 text-[13px] text-muted">{monthName} so far, compared with your last few months.</p>
+      <ScreenHeader
+        title="Insights"
+        action={
+          <div className="flex gap-1">
+            <button onClick={() => setBack(back + 1)} disabled={back >= MAX_BACK} aria-label="Previous month" className={arrowClass}>
+              <ChevronLeftIcon className="size-5" aria-hidden="true" />
+            </button>
+            <button onClick={() => setBack(back - 1)} disabled={current} aria-label="Next month" className={arrowClass}>
+              <ChevronRightIcon className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        }
+      />
+      <p className="-mt-1 text-[13px] text-muted" aria-live="polite">
+        <span className="font-semibold text-fg">{monthName}</span>
+        {current ? ' so far' : ''}, compared with the months before.
+      </p>
 
       {error && <ErrorText>Couldn't load your history: {error}. Check your connection and reload the page.</ErrorText>}
       {!insights && !error && (
@@ -137,7 +163,7 @@ function Insights({ categories, groups, version, onOpen }: Props) {
         </ul>
       )}
 
-      {insights && insights.length < 4 && (
+      {insights && insights.length < 4 && current && (
         <p className="px-1 text-[13px] text-muted">More insights appear as the month goes on and more payments come in.</p>
       )}
 

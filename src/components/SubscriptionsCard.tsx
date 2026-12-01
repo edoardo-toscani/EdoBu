@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, toISODate } from '../lib/format'
 import { fromISODate } from '../lib/period'
-import { detectSubscriptions, fetchHiddenSubscriptions, hideSubscription, type Subscription } from '../lib/subscriptions'
+import { detectSubscriptions, fetchHiddenSubscriptions, hideSubscription, unhideSubscription, type Subscription } from '../lib/subscriptions'
 import type { Category, Transaction } from '../lib/types'
 import CategoryBadge from './CategoryBadge'
 import DrillSheet from './DrillSheet'
@@ -47,10 +47,18 @@ function SubscriptionsCard({ categories, version, onOpen, onChanged }: Props) {
   }, [version])
 
   const [open, setOpen] = useState<Subscription | null>(null)
+  const [showHidden, setShowHidden] = useState(false)
   const [hideError, setHideError] = useState('')
   const categoryById = new Map(categories.map((c) => [c.id, c]))
   const subs = rows && hidden ? detectSubscriptions(rows, hidden) : null
   const total = (subs ?? []).reduce((sum, s) => sum + Math.round(s.amount * 100), 0) / 100
+
+  async function restore(key: string) {
+    const problem = await unhideSubscription(key, hidden ?? [])
+    if (problem) return setHideError(problem)
+    haptic()
+    onChanged('Shown again')
+  }
 
   async function notASubscription(s: Subscription) {
     const problem = await hideSubscription(s.key, hidden ?? [])
@@ -102,6 +110,32 @@ function SubscriptionsCard({ categories, version, onOpen, onChanged }: Props) {
             )
           })}
         </ul>
+      )}
+
+      {/* Ones I said aren't subscriptions: can be brought back */}
+      {hidden && hidden.length > 0 && (
+        <div className="border-t border-line pt-3">
+          <button
+            onClick={() => setShowHidden(!showHidden)}
+            aria-expanded={showHidden}
+            className="press rounded text-[13px] font-medium text-muted"
+          >
+            {showHidden ? 'Hide this list' : `Hidden (${hidden.length})`}
+          </button>
+          {showHidden && (
+            <ul className="mt-2 flex flex-col gap-2">
+              {hidden.map((key) => (
+                <li key={key} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate capitalize">{key}</span>
+                  <button onClick={() => restore(key)} className={secondaryButton}>
+                    Show again
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {hideError && !open && <ErrorText>{hideError}</ErrorText>}
+        </div>
       )}
 
       {open && (
