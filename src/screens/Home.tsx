@@ -3,7 +3,7 @@
 // my groups, where the money went, spending so far, and the latest transactions.
 // On a laptop: summary left, transactions right.
 import { Suspense, lazy, useState, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, SparklesIcon } from '@heroicons/react/24/outline'
+import { ArrowTrendingUpIcon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon } from '@heroicons/react/24/outline'
 import CashFlowChart from '../components/charts/CashFlowChart'
 import CategoryRows from '../components/charts/CategoryRows'
 import SpendingCalendar, { type DayMarker } from '../components/charts/SpendingCalendar'
@@ -26,7 +26,7 @@ import { formatMoney, formatSigned, toISODate } from '../lib/format'
 import { expectedStatuses, useExpectedIncome } from '../lib/expectedIncome'
 import { buildForecast } from '../lib/forecast'
 import { buildCashFlow } from '../lib/cashflow'
-import { detectSubscriptions, useHiddenSubscriptions } from '../lib/subscriptions'
+import { detectSubscriptions, subscriptionAlerts, useDismissedAlerts, useHiddenSubscriptions } from '../lib/subscriptions'
 import {
   KIND_LABELS,
   PERIOD_KINDS,
@@ -145,6 +145,8 @@ function Home({ categories, groups, version, onOpen }: Props) {
   const pending = thisMonthNow ? incomeStatuses.reduce((sum, s) => sum + Math.round(s.remaining * 100), 0) / 100 : 0
   const subscriptions =
     thisMonthNow && history.rows && thisPeriod.rows && hidden ? detectSubscriptions([...history.rows, ...thisPeriod.rows], hidden, today) : null
+  const dismissedAlerts = useDismissedAlerts(version)
+  const alerts = subscriptions && dismissedAlerts ? subscriptionAlerts(subscriptions, dismissedAlerts, today) : []
   const forecast =
     thisMonthNow && subscriptions && history.rows && thisPeriod.rows && !loading
       ? buildForecast({
@@ -345,6 +347,23 @@ function Home({ categories, groups, version, onOpen }: Props) {
 
       {/* "4 payments to review" / "N26 access ends soon" (nothing when all is well) */}
       <BankBanner version={version} />
+
+      {/* A subscription changed price or a new one started: details in Plan */}
+      {alerts.length > 0 && (
+        <a href="#/plan" className={`card flex items-center gap-3 px-4 py-3 ${focusRing}`}>
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-xl"
+            style={{ color: 'var(--color-cat-4)', background: 'color-mix(in srgb, var(--color-cat-4) 16%, transparent)' }}
+          >
+            <ArrowTrendingUpIcon className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold">{alerts.length === 1 ? alerts[0].title : `${alerts.length} subscription changes`}</span>
+            <span className="block truncate text-[13px] text-muted">{alerts.length === 1 ? alerts[0].body : 'Prices changed or new ones started'}</span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        </a>
+      )}
 
       {/* First week of a month: last month's recap */}
       {today.getDate() <= 7 && (

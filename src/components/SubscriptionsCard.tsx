@@ -5,7 +5,17 @@ import { useEffect, useState } from 'react'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, toISODate } from '../lib/format'
 import { fromISODate } from '../lib/period'
-import { detectSubscriptions, fetchHiddenSubscriptions, hideSubscription, unhideSubscription, type Subscription } from '../lib/subscriptions'
+import { ArrowTrendingDownIcon, ArrowTrendingUpIcon, SparklesIcon } from '@heroicons/react/24/outline'
+import {
+  detectSubscriptions,
+  dismissAlert,
+  fetchHiddenSubscriptions,
+  hideSubscription,
+  subscriptionAlerts,
+  unhideSubscription,
+  useDismissedAlerts,
+  type Subscription,
+} from '../lib/subscriptions'
 import type { Category, Transaction } from '../lib/types'
 import CategoryBadge from './CategoryBadge'
 import DrillSheet from './DrillSheet'
@@ -52,6 +62,15 @@ function SubscriptionsCard({ categories, version, onOpen, onChanged }: Props) {
   const categoryById = new Map(categories.map((c) => [c.id, c]))
   const subs = rows && hidden ? detectSubscriptions(rows, hidden) : null
   const total = (subs ?? []).reduce((sum, s) => sum + Math.round(s.amount * 100), 0) / 100
+  const dismissed = useDismissedAlerts(version)
+  const alerts = subs && dismissed ? subscriptionAlerts(subs, dismissed) : []
+
+  async function gotIt(id: string) {
+    const problem = await dismissAlert(id, dismissed ?? [])
+    if (problem) return setHideError(problem)
+    haptic()
+    onChanged('Got it')
+  }
 
   async function restore(key: string) {
     const problem = await unhideSubscription(key, hidden ?? [])
@@ -89,6 +108,32 @@ function SubscriptionsCard({ categories, version, onOpen, onChanged }: Props) {
         <p className="text-muted">No subscriptions found. They appear here after three monthly payments.</p>
       )}
 
+      {/* Price changes and new subscriptions, until I tap "Got it" */}
+      {alerts.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {alerts.map((a) => {
+            const Icon = a.kind === 'price-up' ? ArrowTrendingUpIcon : a.kind === 'price-down' ? ArrowTrendingDownIcon : SparklesIcon
+            const colour = a.kind === 'price-up' ? 'var(--color-cat-4)' : a.kind === 'price-down' ? 'var(--color-positive)' : 'var(--color-accent)'
+            return (
+              <li
+                key={a.id}
+                className="flex items-start gap-3 rounded-[14px] p-3"
+                style={{ background: `color-mix(in srgb, ${colour} 12%, transparent)` }}
+              >
+                <Icon className="mt-0.5 size-5 shrink-0" style={{ color: colour }} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{a.title}</span>
+                  <span className="block text-[13px] text-muted">{a.body}</span>
+                </span>
+                <button onClick={() => gotIt(a.id)} className={`${secondaryButton} px-3! py-1.5! text-[13px]`}>
+                  Got it
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
       {subs && subs.length > 0 && (
         <ul className="-my-1 divide-y divide-line">
           {subs.map((s) => {
@@ -104,7 +149,12 @@ function SubscriptionsCard({ categories, version, onOpen, onChanged }: Props) {
                       {due.text} · since {monthName(s.since)}
                     </span>
                   </span>
-                  <span className="money text-sm font-semibold">{formatMoney(s.amount)}</span>
+                  <span className="text-right">
+                    <span className="money block text-sm font-semibold">{formatMoney(s.amount)}</span>
+                    {s.previousAmount !== undefined && (
+                      <span className="money block text-[11px] text-muted line-through">{formatMoney(s.previousAmount)}</span>
+                    )}
+                  </span>
                 </button>
               </li>
             )

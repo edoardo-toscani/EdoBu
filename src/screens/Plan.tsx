@@ -6,6 +6,7 @@ import BudgetRows from '../components/BudgetRows'
 import ErrorText from '../components/ErrorText'
 import ExpectedIncomeCard from '../components/ExpectedIncomeCard'
 import ExpectedIncomeForm from '../components/ExpectedIncomeForm'
+import GoalsCard from '../components/GoalsCard'
 import ScreenHeader from '../components/ScreenHeader'
 import SubscriptionsCard from '../components/SubscriptionsCard'
 import Sheet from '../components/Sheet'
@@ -14,6 +15,7 @@ import { fieldClass, haptic, secondaryButton } from '../components/ui'
 import { budgetStatuses, saveSavingsGoal, spendingEntries, useBudgets } from '../lib/budgets'
 import { useMonthTransactions } from '../lib/data'
 import { useExpectedIncome, type ExpectedIncome } from '../lib/expectedIncome'
+import { useGoals } from '../lib/goals'
 import { currentMonth, monthLabel } from '../lib/format'
 import type { Budget, Category, Group, Transaction } from '../lib/types'
 
@@ -47,7 +49,7 @@ function SavingsGoalForm({ goal, onChanged }: { goal: number | null; onChanged: 
   return (
     <form onSubmit={saveGoal} className="card flex flex-col gap-3 p-[18px]">
       <div>
-        <h2 className="text-base font-semibold">Savings goal</h2>
+        <h2 className="text-base font-semibold">Savings rate</h2>
         <p className="text-[13px] text-muted">How much of my income I want to keep each month. Home shows if I'm on track.</p>
       </div>
       <div className="flex items-center gap-3">
@@ -79,6 +81,7 @@ function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
   const [editing, setEditing] = useState<Budget | 'new' | null>(null)
   const close = useCallback(() => setEditing(null), [])
   const { entries } = useExpectedIncome(version)
+  const { goals, linked } = useGoals(version)
   const [editingIncome, setEditingIncome] = useState<ExpectedIncome | 'new' | null>(null)
   const closeIncome = useCallback(() => setEditingIncome(null), [])
 
@@ -91,7 +94,10 @@ function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
 
       {error && <ErrorText>Couldn't load budgets: {error}. Check your connection and reload the page.</ErrorText>}
 
-      {/* Savings goal (shown once loaded, so it starts from the saved value) */}
+      {/* Saving up for things */}
+      <GoalsCard goals={goals} linked={linked} categories={categories} onChanged={onChanged} onOpen={onOpen} />
+
+      {/* Savings rate goal (shown once loaded, so it starts from the saved value) */}
       {budgets && <SavingsGoalForm key={goal ?? 'none'} goal={goal} onChanged={onChanged} />}
 
       {/* Money I know is coming (parents, salary) */}
