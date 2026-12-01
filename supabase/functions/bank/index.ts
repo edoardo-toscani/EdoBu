@@ -197,6 +197,7 @@ async function fetchTransactions(db: Db, userId: string, dateFrom: string, psu: 
 
   const transactions: BankTransaction[] = []
   let balance: number | null = null
+  const attended = !!psu.ip // a request from the app (I'm here), not the scheduler
   try {
     for (const uid of conn.account_uids) {
       let continuation: string | null = null
@@ -208,9 +209,13 @@ async function fetchTransactions(db: Db, userId: string, dateFrom: string, psu: 
         continuation = data.continuation_key ?? null
         if (!continuation) break
       }
-      const { balances } = await eb('GET', `/accounts/${uid}/balances`, undefined, psu)
-      const amount = pickBalance(balances ?? [])
-      if (amount !== null) balance = (balance ?? 0) + amount
+      // The balance only when I'm using the app: N26 allows just 4 reads a day while I'm
+      // away, so the scheduled syncs spend them on transactions only
+      if (attended) {
+        const { balances } = await eb('GET', `/accounts/${uid}/balances`, undefined, psu)
+        const amount = pickBalance(balances ?? [])
+        if (amount !== null) balance = (balance ?? 0) + amount
+      }
     }
   } catch (e) {
     // Did N26 withdraw or end the permission? Ask Enable Banking for the session's
