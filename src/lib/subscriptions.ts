@@ -79,8 +79,10 @@ export function detectSubscriptions(transactions: Transaction[], hidden: string[
   const byShop = new Map<string, Transaction[]>()
   const hiddenShops = new Set(hidden.map(shopKey))
   for (const t of transactions) {
-    if (t.direction !== 'out' || !t.merchant) continue
-    const key = shopKey(t.merchant)
+    // A payment I added by hand has no shop name; its note ("Iliad") stands in
+    const name = t.merchant ?? t.note
+    if (t.direction !== 'out' || !name) continue
+    const key = shopKey(name)
     if (key.length < 3 || hiddenShops.has(key)) continue
     byShop.set(key, [...(byShop.get(key) ?? []), t])
   }
@@ -115,7 +117,7 @@ export function detectSubscriptions(transactions: Transaction[], hidden: string[
     const since = run.at(-1)!.date
     found.push({
       key,
-      name: run[0].merchant!,
+      name: (run.find((p) => p.merchant) ?? run[0]).merchant ?? run[0].note!,
       amount: previousAmount !== undefined ? run[0].amount : median(run.map((p) => p.amount)),
       payments: run,
       last,

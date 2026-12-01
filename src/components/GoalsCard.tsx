@@ -78,7 +78,7 @@ function GoalsCard({ goals, linked, categories, onChanged, onOpen }: Props) {
               <button onClick={() => setOpenId(g.id)} className={`press w-full rounded-[16px] bg-raised p-3.5 text-left ${focusRing} ${g.done ? 'opacity-60' : ''}`}>
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-[15px] font-semibold">{g.name}</span>
-                  <span className="money shrink-0 text-[13px] text-muted">
+                  <span className="shrink-0 text-[13px] text-muted">
                     <span className="font-semibold text-fg">{formatMoney(p.saved)}</span> of {formatMoney(g.target)}
                   </span>
                 </span>
