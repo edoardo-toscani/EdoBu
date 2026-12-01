@@ -105,10 +105,8 @@ function LoggedIn({ email }: { email: string }) {
   const [bankReturn] = useState(readBankReturn)
   const [bankNotice, setBankNotice] = useState<BankNotice>(() => {
     if (!bankReturn) return null
-    if (bankReturn.failed) {
-      const why = bankReturn.why ? ` (${bankReturn.why})` : ''
-      return { tone: 'error', text: `N26 didn’t give access${why}. Nothing was connected. You can try again.` }
-    }
+    // A fixed sentence: never show text that came in through the address bar
+    if (bankReturn.failed) return { tone: 'error', text: 'N26 didn’t give access, so nothing was connected. You can try again.' }
     return { tone: 'info', text: 'Finishing the connection and fetching your payments…' }
   })
   const afterSync = useCallback((result: SyncResult) => {
@@ -306,7 +304,7 @@ function readBankReturn() {
   const code = params.get('code')
   const failed = params.get('error')
   if (!state || (!code && !failed)) return null
-  return { state, code, failed, why: params.get('error_description') }
+  return { state, code, failed }
 }
 
 export default App

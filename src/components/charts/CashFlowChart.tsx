@@ -13,7 +13,7 @@ const MID = (W - BAR) / 2 // the middle "money in" bar
 const SLOT = 30 // minimum vertical room per node, so labels never overlap
 const GAP = 6
 
-/** Long names would run into the middle: "Shared with girlfriend (rec…" */
+/** Long names would run into the middle: "Shared with partner (receiv…" */
 const fit = (name: string, max = 22) => (name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name)
 
 type Placed = FlowNode & { y: number; h: number; slotTop: number; slotH: number }

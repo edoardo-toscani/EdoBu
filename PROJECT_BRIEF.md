@@ -8,9 +8,9 @@ I'm starting to budget for the first time. I want to see **where my money goes**
 
 This is **not a clone of any existing app**. Paid apps like Monarch are a reference for what good budgeting software can do, but EdoBu is designed around my own situation:
 
-- **Irregular, small income** (€600 in Dec 2026, €300/month from Jan 2027; will change again when I get a job)
-- **Very few fixed costs** (phone, a subscription I split with my girlfriend)
-- **Shared costs:** I pay the full amount, she sends me her half. I want to see both the expense and the reimbursement.
+- **Irregular, small income** (family support for now, changing in amount; a salary later, not necessarily on the 1st)
+- **Very few fixed costs** (phone, a subscription I split with my partner)
+- **Shared costs:** I pay the full amount, the other person sends me their half. I want to see both the expense and the reimbursement.
 - **One bank:** N26 (Italy). Almost no cash.
 - **Beginner:** simple and clear beats feature-rich.
 
@@ -35,7 +35,7 @@ Just me, mostly on my **Android phone** (installed as an app), sometimes on a la
 - **C · Plan:** monthly budgets per group or category, savings-rate goal.
 - **D · Insights:** subscriptions found automatically; an Insights tab with notes about each month.
 - **E · Automatic N26 sync** (Enable Banking, PSD2, **read-only**): connect once, syncs when the app opens and 3× a day on the server; unsure payments (new shops, money to/from people) go to **To review** with one-tap sorting; reminder before N26's permission ends (max 180 days).
-- **F · Charts:** expected income (e.g. parents €600 in Dec, €300 from Jan; any day of the month), end-of-month forecast with "safe to spend per day", spending calendar, cash-flow diagram, Trends (6/12 months, per group and category), Month in Review.
+- **F · Charts:** expected income (e.g. a monthly family contribution that changes amount, or a salary on any day of the month), end-of-month forecast with "safe to spend per day", spending calendar, cash-flow diagram, Trends (6/12 months, per group and category), Month in Review.
 - **G · Goals:** savings goals with optional date (fill automatically from the Savings category, or by hand), subscription price-change and new-subscription alerts.
 - **H · Notifications:** phone push notifications, at most one per scheduled check (≈8:00, 13:00, 20:00), only when something is new: new payments / to review, budget 90% and over, bank access ending, month in review. Each kind can be turned off.
 
@@ -53,7 +53,7 @@ Chosen for being free, popular (good for a portfolio) and well supported by Clau
 | Part | Choice |
 |---|---|
 | Frontend | React 19 + TypeScript + Vite |
-| Styling | Tailwind CSS v4, Heroicons (+ two Phosphor icons) |
+| Styling | Tailwind CSS v4, Heroicons (+ two Phosphor icons), Schibsted Grotesk font served by the app itself (`@fontsource`) |
 | Charts | Recharts (lazy-loaded) + hand-drawn SVG (cash flow, calendar) |
 | App on phone | PWA (installable, service worker for notifications only, caches nothing) |
 | Database + login | Supabase (Postgres, Auth, RLS), **Frankfurt (EU)** |
@@ -66,7 +66,7 @@ Chosen for being free, popular (good for a portfolio) and well supported by Clau
 
 ## 5. Data model
 
-All tables have `user_id` and Row Level Security; cross-table references are composite `(id, user_id)` foreign keys, so a row can only point at my own rows. Schema: `supabase/migrations/0001…0012`, run by hand in the SQL Editor.
+All tables have `user_id` and Row Level Security; cross-table references are composite `(id, user_id)` foreign keys, so a row can only point at my own rows. Schema: `supabase/migrations/0001…0013`, run by hand in the SQL Editor.
 
 | Table | What it holds |
 |---|---|
@@ -79,7 +79,7 @@ All tables have `user_id` and Row Level Security; cross-table references are com
 | `user_settings` | savings-rate goal, hidden subscriptions, dismissed alerts, notification choices |
 | `expected_income` | name, amount, day of month, from/until month, category |
 | `savings_goals`, `goal_contributions` | goals and money added/taken out by hand |
-| `bank_connections` | the N26 link: status, access end date, last sync, balance; session details readable only by the server |
+| `bank_connections` | the N26 link: status, access end date, last sync, last error, balance; session details readable only by the server |
 | `push_subscriptions` | devices with notifications on |
 | `notification_log` | what was sent (server only), so nothing is sent twice |
 
@@ -91,6 +91,10 @@ All tables have `user_id` and Row Level Security; cross-table references are com
 - The bank function checks my login on every request (or the scheduler's password for the timed sync), signs each bank request with a 5-minute token, and checks a one-time code when N26 sends me back.
 - Bank sync is **read-only by design**: it never asks for payment permission. N26's permission can be withdrawn in the N26 app or with "Disconnect".
 - Real bank exports never go in the repo: `private/` is gitignored, as are `.env` files and key files (`*.pem`, `*.key`).
+- The website sends security headers (`vercel.json`): a Content Security Policy that only allows EdoBu itself and its Supabase project, no framing, no referrer. The app makes no requests to third parties (the font is self-hosted).
+- The server only sends notifications to real browser push services, refuses calls without a login or the scheduler password, and never shows text from the address bar.
+- Logging out turns notifications off on that device. The fingerprint lock is a convenience against someone picking up the phone, not a vault.
+- If a sync fails, the reason is kept and shown on the Bank screen; after a day without a working sync, a notification says so. Whether N26's permission has ended is checked with Enable Banking, not guessed.
 - Accounts used: GitHub and Gmail with 2-step verification; Enable Banking with an authenticator code in 1Password.
 - The public demo uses generated fake data only.
 
@@ -129,5 +133,5 @@ Full design guide: **`DESIGN.md`**. Summary:
 - **Database changes:** write `supabase/migrations/00NN_*.sql` → I paste it in Supabase SQL Editor and save the query as "00NN Title" → then the app code that needs it is pushed. Never drop a column the live app still reads.
 - **Bank function:** `supabase/functions/bank/index.ts` is deployed by pasting it in Supabase → Edge Functions → bank → Code → Deploy. "Enforce JWT verification" stays **off** (the code checks the login itself).
 - **Every table the server uses needs an explicit `service_role` grant** (lesson from 0012).
-- **N26 permission** lasts up to 180 days (current one until 30 May 2027). Home and a notification remind me 14/3/1 days before; renew from Bank connection.
+- **N26 permission** lasts up to 180 days. Home and a notification remind me 14/3/1 days before; renew from Bank connection.
 - **Scheduled sync:** jobs `edobu-sync-morning/-midday/-evening` (7:00/12:00/19:00 UTC). Check a run with `select status_code, content from net._http_response order by created desc limit 1;`

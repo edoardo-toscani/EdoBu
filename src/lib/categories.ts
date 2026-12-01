@@ -19,7 +19,7 @@ const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
   { name: 'Health', type: 'expense' },
   { name: 'Personal care', type: 'expense' },
   { name: 'Rent', type: 'expense' },
-  { name: 'Shared with girlfriend', type: 'expense' },
+  { name: 'Shared with partner', type: 'expense' },
   { name: 'Friends (paid back)', type: 'expense' },
   { name: 'Gifts', type: 'expense' },
   { name: 'Other', type: 'expense' },
@@ -28,7 +28,7 @@ const STARTING_CATEGORIES: { name: string; type: CategoryType }[] = [
   { name: 'Sales', type: 'income' },
   { name: 'Other income', type: 'income' },
   // Reimbursement (money paid back to me)
-  { name: 'Shared with girlfriend (received)', type: 'reimbursement' },
+  { name: 'Shared with partner (received)', type: 'reimbursement' },
   { name: 'Refunds', type: 'reimbursement' },
   // Savings / transfer between my own accounts (not spending)
   { name: 'Savings', type: 'transfer' },
@@ -133,7 +133,7 @@ export const TYPE_LABELS: Record<CategoryType, string> = {
 export const TYPE_HINTS: Record<CategoryType, string> = {
   expense: 'Money I spend.',
   income: 'Money I earn or receive.',
-  reimbursement: 'Money paid back to me, like my girlfriend’s half of a shared cost.',
+  reimbursement: 'Money paid back to me, like someone’s half of a shared cost.',
   transfer: 'Moving money between my own accounts. Not counted as spending.',
   held: 'Money I collect or pass on for others. Not counted as income or spending.',
 }

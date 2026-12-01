@@ -4,7 +4,7 @@
 // back in with my password).
 import { useEffect, useRef, useState } from 'react'
 import { FingerPrintIcon } from '@heroicons/react/24/outline'
-import { supabase } from '../lib/supabase'
+import { logOut } from '../lib/push'
 import { focusRing } from './ui'
 
 function LockScreen({ onUnlock }: { onUnlock: () => Promise<boolean> }) {
@@ -63,7 +63,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => Promise<boolean> }) {
       </div>
 
       <button
-        onClick={() => supabase.auth.signOut()}
+        onClick={() => logOut()}
         className={`press relative rounded-xl px-3 py-2 text-sm text-muted ${focusRing}`}
       >
         Log out instead

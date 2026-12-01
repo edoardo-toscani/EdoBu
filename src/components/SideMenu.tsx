@@ -16,7 +16,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { disableLock, enableLock, lockEnabled, lockSupported } from '../lib/appLock'
 import type { Route } from '../lib/route'
-import { supabase } from '../lib/supabase'
+import { logOut } from '../lib/push'
 import ErrorText from './ErrorText'
 import { MagicWandIcon, TargetIcon } from './PhosphorIcons'
 import { focusRing } from './ui'
@@ -101,7 +101,7 @@ function SideMenu({ open, route, email, onClose }: Props) {
           <ul>{item('notifications', 'Notifications', BellIcon, '#ffc27a')}</ul>
           <LockSwitch email={email} />
           <button
-            onClick={() => supabase.auth.signOut()}
+            onClick={() => logOut()}
             className={`press flex w-full items-center gap-3 rounded-[14px] px-2 py-2 text-left text-[15px] font-medium ${focusRing}`}
           >
             <span className="grid size-9 place-items-center rounded-[11px] bg-white/5 text-muted">

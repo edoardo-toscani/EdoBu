@@ -94,3 +94,16 @@ function base64UrlToBytes(text: string): Uint8Array<ArrayBuffer> {
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
   return bytes
 }
+
+/**
+ * Logging out: first stop notifications on this device (so a logged-out phone
+ * doesn't keep showing amounts), then end the session.
+ */
+export async function logOut(): Promise<void> {
+  try {
+    await turnOffPush()
+  } catch {
+    // no notifications here, or offline: log out anyway
+  }
+  await supabase.auth.signOut()
+}

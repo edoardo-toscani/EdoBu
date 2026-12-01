@@ -23,6 +23,8 @@ export type BankConnection = {
   balance: number | null
   balance_at: string | null
   created_at: string
+  last_error: string | null // why the last sync failed (cleared after a good one)
+  last_error_at: string | null
 }
 
 /** What the server sends back for each payment (no account numbers). */
@@ -63,7 +65,7 @@ async function callBank<T>(action: string, extra: Record<string, unknown> = {}):
 export async function fetchConnection(): Promise<BankConnection | null> {
   const { data, error } = await supabase
     .from('bank_connections')
-    .select('id, bank, status, valid_until, last_synced_at, balance, balance_at, created_at')
+    .select('id, bank, status, valid_until, last_synced_at, balance, balance_at, created_at, last_error, last_error_at')
     .in('status', ['active', 'expired'])
     .order('created_at', { ascending: false })
     .limit(1)
@@ -90,8 +92,17 @@ export async function finishConnect(code: string, state: string): Promise<void> 
   await callBank('finish', { code, state })
 }
 
-export async function disconnectBank(): Promise<void> {
-  await callBank('disconnect')
+/** Ends the connection. `confirmed` is false if Enable Banking didn't confirm it ended there. */
+export async function disconnectBank(): Promise<{ confirmed: boolean }> {
+  const answer = await callBank<{ confirmed?: boolean }>('disconnect')
+  return { confirmed: answer.confirmed !== false }
+}
+
+/** The last sync failed (and no good sync since): the reason, or null. */
+export function syncProblem(connection: BankConnection): string | null {
+  if (!connection.last_error || !connection.last_error_at) return null
+  if (connection.last_synced_at && connection.last_synced_at > connection.last_error_at) return null
+  return connection.last_error
 }
 
 /** Pulls new payments from N26 and saves them, sorted. */
@@ -127,7 +138,7 @@ export async function syncBank(categories: Category[]): Promise<SyncResult> {
   const records = fresh.map((row, i) => {
     const { categoryId, reason } = sorted[i]
     // Unsure: nothing matched, or money to/from a person that only "memory" sorted
-    // (sending Luca €10 can be a dinner one time and a gift the next)
+    // (sending a friend €10 can be a dinner one time and a gift the next)
     const unsure = reason === 'none' || (row.kind === 'transfer' && reason !== 'rule')
     return {
       date: row.date,

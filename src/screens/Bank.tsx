@@ -7,7 +7,7 @@ import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
 import { primaryButton, secondaryButton } from '../components/ui'
-import { daysLeft, describe, disconnectBank, fetchConnection, startConnect, syncOnce, type BankConnection, type SyncResult } from '../lib/bank'
+import { daysLeft, describe, disconnectBank, fetchConnection, startConnect, syncOnce, syncProblem, type BankConnection, type SyncResult } from '../lib/bank'
 import { formatMoney } from '../lib/format'
 import type { Category } from '../lib/types'
 
@@ -28,6 +28,7 @@ function Bank({ categories, version, notice, onSynced, onChanged }: Props) {
   const [busy, setBusy] = useState<'' | 'connect' | 'sync' | 'disconnect'>('')
   const [error, setError] = useState('')
   const [result, setResult] = useState('')
+  const [unconfirmed, setUnconfirmed] = useState(false) // Disconnect wasn't confirmed by Enable Banking
 
   useEffect(() => {
     fetchConnection()
@@ -64,8 +65,9 @@ function Bank({ categories, version, notice, onSynced, onChanged }: Props) {
     setBusy('disconnect')
     setError('')
     try {
-      await disconnectBank()
+      const { confirmed } = await disconnectBank()
       setResult('')
+      setUnconfirmed(!confirmed)
       onChanged()
     } catch (e) {
       setError((e as Error).message)
@@ -86,6 +88,13 @@ function Bank({ categories, version, notice, onSynced, onChanged }: Props) {
         <div className="card p-[18px]">
           <SkeletonRows count={3} />
         </div>
+      )}
+
+      {unconfirmed && (
+        <ErrorText>
+          Disconnected in EdoBu, but Enable Banking didn’t confirm it. To be sure, also withdraw EdoBu’s access in the N26 app (in its
+          settings, under connected apps or third-party access).
+        </ErrorText>
       )}
 
       {/* Not connected (or the permission ended) */}
@@ -138,7 +147,18 @@ function Bank({ categories, version, notice, onSynced, onChanged }: Props) {
             <Fact label="Days left" value={left === null ? '—' : String(left)} warn={left !== null && left <= RENEW_WHEN_DAYS} />
           </dl>
 
-          <p className="text-[13px] text-muted">EdoBu syncs by itself when you open it (at most every 6 hours).</p>
+          {syncProblem(connection) && (
+            <div className="flex flex-col gap-1 rounded-[14px] bg-[color-mix(in_srgb,var(--color-cat-4)_14%,transparent)] p-3 text-[14px]">
+              <p className="font-semibold">
+                <span aria-hidden="true">⚠ </span>The last sync didn’t work
+                {connection.last_error_at && ` (${when(connection.last_error_at)})`}
+              </p>
+              <p className="text-muted">{syncProblem(connection)}</p>
+              <p className="text-muted">EdoBu tries again by itself. If it keeps failing, try Sync now, or reconnect.</p>
+            </div>
+          )}
+
+          <p className="text-[13px] text-muted">EdoBu syncs when you open it and about 3 times a day on its own.</p>
 
           <button onClick={sync} disabled={busy !== ''} className={primaryButton}>
             <span className="inline-flex items-center gap-2">

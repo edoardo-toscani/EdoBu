@@ -10,7 +10,7 @@ const STARTING_GROUPS: { name: string; color: string; categories: string[] }[] =
   { name: 'Food out', color: '4', categories: ['Food delivery', 'Eating out'] },
   { name: 'Subscriptions', color: '7', categories: ['Subscriptions'] },
   { name: 'Travel', color: '6', categories: ['Travel'] },
-  { name: 'Shared & social', color: '5', categories: ['Shared with girlfriend', 'Friends (paid back)', 'Gifts'] },
+  { name: 'Shared & social', color: '5', categories: ['Shared with partner', 'Friends (paid back)', 'Gifts'] },
 ]
 
 export async function fetchGroups(): Promise<Group[]> {

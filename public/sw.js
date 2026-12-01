@@ -29,7 +29,14 @@ self.addEventListener('push', (event) => {
 // Tapping it opens EdoBu at the right screen (reusing an open window if there is one)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = event.notification.data?.url || '/'
+  // Only ever open EdoBu's own pages
+  let url = '/'
+  try {
+    const target = new URL(event.notification.data?.url || '/', self.location.origin)
+    if (target.origin === self.location.origin) url = target.href
+  } catch {
+    // not a valid address: open the home screen
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin)

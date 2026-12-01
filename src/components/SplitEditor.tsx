@@ -88,7 +88,7 @@ function SplitEditor({ parts, onChange, options, total }: Props) {
             <input
               value={p.note}
               onChange={(e) => update(p.key, { note: e.target.value })}
-              placeholder="Note (optional), e.g. Gift for Romane"
+              placeholder="Note (optional), e.g. Gift for a friend"
               className={`w-full text-sm ${smallField}`}
             />
           </label>

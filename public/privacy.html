@@ -20,14 +20,20 @@
   <body>
     <main>
       <h1>EdoBu privacy and terms</h1>
-      <p>Last updated 1 December 2026</p>
+      <p>Last updated 2 December 2026</p>
 
       <h2 id="privacy">Privacy</h2>
       <p>EdoBu is a personal budgeting app built and used by one person for their own money. It is not offered to the public and new sign-ups are closed.</p>
       <ul>
         <li><strong>What it reads:</strong> the owner's own bank transactions and balance, with read-only access through Enable Banking (a licensed EU account information provider). EdoBu cannot make payments or move money.</li>
         <li><strong>Where data is kept:</strong> in a private database (Supabase, Frankfurt, EU), protected so that only the owner's login can read it.</li>
-        <li><strong>Who sees it:</strong> only the owner. Nothing is sold, shared or used for advertising. No tracking or analytics.</li>
+        <li><strong>Who sees it:</strong> only the owner. Nothing is sold, shared or used for advertising. No tracking, no analytics; the browser only keeps the login.</li>
+        <li><strong>Services involved:</strong>
+          Supabase (database and login, Frankfurt, EU);
+          Enable Banking (passes the owner's bank data from the bank, read-only);
+          Vercel (hosts the app's files and, like any web host, sees visitors' IP addresses in its logs);
+          the phone's push service (e.g. Google's, for Chrome), which delivers notifications only if the owner turns them on.
+          The font and everything else the app needs are served by EdoBu itself.</li>
         <li><strong>Ending access:</strong> the bank connection can be withdrawn at any time in the bank's app or in EdoBu. Stored data can be deleted on request by the owner.</li>
       </ul>
 

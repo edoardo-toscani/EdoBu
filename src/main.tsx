@@ -1,5 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// The font is served by EdoBu itself (not Google), so no visitor data goes to Google
+import '@fontsource/schibsted-grotesk/400.css'
+import '@fontsource/schibsted-grotesk/500.css'
+import '@fontsource/schibsted-grotesk/600.css'
+import '@fontsource/schibsted-grotesk/700.css'
 import './index.css'
 import App from './App.tsx'
 

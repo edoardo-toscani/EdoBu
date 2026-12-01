@@ -18,7 +18,7 @@
 // carry the scheduler's password from Supabase Vault; anything else is refused.
 // Deployed by pasting this file in Supabase -> Edge Functions -> "bank".
 
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import webpush from 'npm:web-push@3.6.7'
 
 const API = 'https://api.enablebanking.com'
@@ -32,8 +32,23 @@ const APPROVE_WITHIN_MINUTES = 30
 const VAPID_PUBLIC_KEY = 'BDVACV0VwYpnp8GqqQ0p55VWqZzQOOOHeDg0rhCNg70CqeGkvkInvNxJmUg81M1UkELrwG-WuiNRvlFOSCkJUyw'
 const APP_URL = 'https://edo-bu.vercel.app/'
 
-/** A problem worth showing to me in the app (never contains secrets). */
-class Problem extends Error {}
+/** A problem worth showing to me in the app (never contains secrets). `status` = Enable Banking's HTTP status, if any. */
+class Problem extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message)
+  }
+}
+
+/** Push services browsers use; the server only ever sends to these (never to any other address). */
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/]
+function isPushAddress(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint)
+    return url.protocol === 'https:' && PUSH_HOSTS.some((host) => host.test(url.hostname))
+  } catch {
+    return false
+  }
+}
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin') ?? ''
@@ -48,6 +63,9 @@ Deno.serve(async (req) => {
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' })
+
+  // No login and no scheduler password: refuse straight away, without doing any work
+  if (!req.headers.get('authorization') && !req.headers.get('x-cron-secret')) return reply(401, { error: 'Please log in to EdoBu again.' })
 
   try {
     const db = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey(), { auth: { persistSession: false } })
@@ -173,7 +191,7 @@ async function fetchTransactions(db: Db, userId: string, dateFrom: string, psu: 
   const conn = await activeConnection(db, userId)
   if (!conn) return { connected: false }
   if (conn.valid_until && new Date(conn.valid_until).getTime() < Date.now()) {
-    await db.from('bank_connections').update({ status: 'expired' }).eq('id', conn.id)
+    await markExpired(db, conn.id)
     return { connected: false, expired: true }
   }
 
@@ -195,18 +213,24 @@ async function fetchTransactions(db: Db, userId: string, dateFrom: string, psu: 
       if (amount !== null) balance = (balance ?? 0) + amount
     }
   } catch (e) {
-    // N26 withdrew or ended the permission
-    if (e instanceof Problem && /expired|revoked|EXPIRED|REVOKED|consent/i.test(e.message)) {
-      await db.from('bank_connections').update({ status: 'expired' }).eq('id', conn.id)
+    // Did N26 withdraw or end the permission? Ask Enable Banking for the session's
+    // status rather than guessing from the error's wording
+    if (await sessionEnded(conn.session_id)) {
+      await markExpired(db, conn.id)
       return { connected: false, expired: true }
     }
+    // Something else (bank down, too many requests…): remember it so the app can show it
+    await db
+      .from('bank_connections')
+      .update({ last_error: (e instanceof Error ? e.message : 'Unknown error').slice(0, 300), last_error_at: new Date().toISOString() })
+      .eq('id', conn.id)
     throw e
   }
 
   const now = new Date().toISOString()
   await db
     .from('bank_connections')
-    .update({ last_synced_at: now, ...(balance !== null ? { balance, balance_at: now } : {}) })
+    .update({ last_synced_at: now, last_error: null, last_error_at: null, ...(balance !== null ? { balance, balance_at: now } : {}) })
     .eq('id', conn.id)
   return { connected: true, transactions, balance, synced_at: now }
 }
@@ -214,13 +238,36 @@ async function fetchTransactions(db: Db, userId: string, dateFrom: string, psu: 
 /** Ends the connection at Enable Banking (N26 stops sharing) and forgets the session. */
 async function disconnect(db: Db, userId: string) {
   const conn = await activeConnection(db, userId)
-  if (conn?.session_id) await eb('DELETE', `/sessions/${conn.session_id}`).catch(() => {})
+  let confirmed = true
+  if (conn?.session_id) {
+    // Already gone at Enable Banking (404) counts as confirmed too
+    confirmed = await eb('DELETE', `/sessions/${conn.session_id}`).then(
+      () => true,
+      (e) => e instanceof Problem && e.status === 404,
+    )
+  }
   await db
     .from('bank_connections')
     .update({ status: 'revoked', session_id: null, account_uids: [] })
     .eq('user_id', userId)
     .in('status', ['active', 'expired', 'pending'])
-  return { disconnected: true }
+  return { disconnected: true, confirmed }
+}
+
+/** True when Enable Banking says the session is no longer usable (ended, withdrawn, gone). */
+async function sessionEnded(sessionId: string | null): Promise<boolean> {
+  if (!sessionId) return true
+  try {
+    const session = await eb('GET', `/sessions/${sessionId}`)
+    return session.status !== 'AUTHORIZED'
+  } catch (e) {
+    return e instanceof Problem && (e.status === 404 || e.status === 410)
+  }
+}
+
+/** The permission ended: stop using it and forget the session (useless anyway). */
+async function markExpired(db: Db, connectionId: string) {
+  await db.from('bank_connections').update({ status: 'expired', session_id: null, account_uids: [] }).eq('id', connectionId)
 }
 
 async function activeConnection(db: Db, userId: string) {
@@ -297,7 +344,7 @@ async function eb(method: string, path: string, body?: unknown, psu?: { ip: stri
   }
   if (!res.ok) {
     const detail = String(data.message ?? data.error ?? data.code ?? res.statusText).slice(0, 200)
-    throw new Problem(`Enable Banking said: ${detail} (${res.status})`)
+    throw new Problem(`Enable Banking said: ${detail} (${res.status})`, res.status)
   }
   return data
 }
@@ -410,12 +457,28 @@ async function scheduleForUser(db: Db, userId: string, slot: string) {
     .limit(1)
     .maybeSingle()
   let synced: { added: number; toReview: number } | null = null
+  let syncError: string | null = null
   if (connRow?.status === 'active') {
-    const sync = await serverSync(db, userId, connRow.last_synced_at as string | null)
-    if (sync.expired) {
+    let sync: { added: number; toReview: number; expired?: boolean } = { added: 0, toReview: 0 }
+    try {
+      sync = await serverSync(db, userId, connRow.last_synced_at as string | null)
+    } catch (e) {
+      // The bank had a problem this time: carry on with budgets and reminders anyway
+      syncError = e instanceof Error ? e.message.slice(0, 300) : 'unknown'
+      const last = connRow.last_synced_at ? new Date(connRow.last_synced_at as string).getTime() : 0
+      if (prefs.bank && Date.now() - last > 24 * 3_600_000) {
+        notes.push({
+          key: `syncfail|${connRow.id}|${today.toISOString().slice(0, 10)}`, // at most once a day
+          title: 'N26 sync isn’t working',
+          body: 'EdoBu couldn’t reach N26 for over a day. Open Bank connection to see why.',
+          url: `${APP_URL}#/bank`,
+        })
+      }
+    }
+    if (!syncError && sync.expired) {
       notes.push({ key: `bank|${connRow.id}|expired`, title: 'N26 sync stopped', body: 'N26’s permission ended. Reconnect in EdoBu to keep syncing.', url: `${APP_URL}#/bank` })
-    } else {
-      synced = sync
+    } else if (!syncError) {
+      synced = { added: sync.added, toReview: sync.toReview }
       if (sync.added > 0 && prefs.payments) {
         const payments = `${sync.added} new ${sync.added === 1 ? 'payment' : 'payments'}`
         notes.push({
@@ -450,7 +513,7 @@ async function scheduleForUser(db: Db, userId: string, slot: string) {
   const { data: sentRows } = keys.length ? await db.from('notification_log').select('key').eq('user_id', userId).in('key', keys) : { data: [] }
   const sent = new Set((sentRows ?? []).map((r) => r.key as string))
   const fresh = notes.filter((n) => !sent.has(n.key))
-  if (fresh.length === 0) return { synced, sent: 0 }
+  if (fresh.length === 0) return { synced, syncError, sent: 0 }
 
   // ONE notification: the first thing as the title, the rest in the text
   const message =
@@ -464,7 +527,7 @@ async function scheduleForUser(db: Db, userId: string, slot: string) {
       { onConflict: 'user_id,key', ignoreDuplicates: true },
     )
   }
-  return { synced, sent: delivered, notes: fresh.length }
+  return { synced, syncError, sent: delivered, notes: fresh.length }
 }
 
 /** Budgets at 90%+ or over this month, each threshold once per month. */
@@ -646,6 +709,7 @@ async function pushTo(db: Db, userId: string, message: { title: string; body: st
   const { data: subs } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId)
   let delivered = 0
   for (const s of subs ?? []) {
+    if (!isPushAddress(s.endpoint)) continue // not a browser push service: never send there
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), { TTL: 6 * 3600, urgency: 'normal' })
       delivered++

@@ -31,7 +31,7 @@ export function expandSplits(rows: Transaction[]): Transaction[] {
           id: `${t.id}:${s.id}`, // "transaction id:part id"; originalId() gets the transaction back
           amount: s.amount,
           category_id: s.category_id,
-          note: s.note ?? t.note, // a part's own note, e.g. "Gift for Romane"
+          note: s.note ?? t.note, // a part's own note, e.g. "Gift for a friend"
           splits: [],
         })),
   )
