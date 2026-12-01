@@ -1,6 +1,7 @@
 // Subscriptions: spotting payments that repeat about every month at a steady amount
 // (Anthropic, Iliad, Swapfiets…), so Plan can show what they cost and when they're due.
 // Worked out from history, so nothing has to be set up by hand.
+import { useEffect, useState } from 'react'
 import { normalizeText } from './autoSort'
 import { supabase } from './supabase'
 import type { Transaction } from './types'
@@ -101,4 +102,15 @@ export async function unhideSubscription(key: string, alreadyHidden: string[]): 
     .from('user_settings')
     .upsert({ hidden_subscriptions: alreadyHidden.filter((k) => k !== key), updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
   return error ? `${error.message}. Check your connection and try again.` : ''
+}
+
+/** Shops I said aren't subscriptions, reloaded when `version` goes up (null while loading). */
+export function useHiddenSubscriptions(version: number): string[] | null {
+  const [hidden, setHidden] = useState<string[] | null>(null)
+  useEffect(() => {
+    fetchHiddenSubscriptions()
+      .then(setHidden)
+      .catch(() => setHidden([])) // not critical: show everything
+  }, [version])
+  return hidden
 }

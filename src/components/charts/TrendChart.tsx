@@ -1,6 +1,7 @@
 // Spending over the period as a running total: "spent so far" (solid line with a
 // soft fill) against the previous period at the same point (dashed). Hover to see
-// both values; tap (or click) a day/month to see what was spent then.
+// both values; tap (or click) a day/month to see what was spent then. For the
+// month I'm in, a dotted line continues from today to where spending is likely to end.
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { TrendPoint } from '../../lib/dashboard'
 import { formatMoney } from '../../lib/format'
@@ -20,6 +21,7 @@ type Props = { points: TrendPoint[]; kind: PeriodKind; previousName: string; onS
 function TrendChart({ points, kind, previousName, onSelect }: Props) {
   const now = [...points].reverse().find((p) => p.soFar !== null)?.soFar ?? 0
   const before = points.at(-1)?.previousSoFar ?? 0
+  const projected = points.at(-1)?.forecast ?? null
 
   return (
     <div>
@@ -60,6 +62,7 @@ function TrendChart({ points, kind, previousName, onSelect }: Props) {
                   <div className="rounded-xl border border-line bg-raised px-3 py-2 text-sm shadow-lg">
                     <p className="text-muted">{p.tooltip}</p>
                     {p.soFar !== null && <p className="font-semibold">Spent so far {formatMoney(p.soFar)}</p>}
+                    {p.soFar === null && p.forecast != null && <p className="font-semibold">Forecast ≈ {formatMoney(p.forecast)}</p>}
                     <p className="text-muted">
                       {previousName}: {formatMoney(p.previousSoFar)}
                     </p>
@@ -77,6 +80,20 @@ function TrendChart({ points, kind, previousName, onSelect }: Props) {
               activeDot={false}
               isAnimationActive={false}
             />
+            {projected !== null && (
+              <Line
+                dataKey="forecast"
+                stroke="var(--color-accent)"
+                strokeOpacity={0.75}
+                strokeWidth={2}
+                strokeDasharray="1 5"
+                strokeLinecap="round"
+                dot={false}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            )}
             <Area
               dataKey="soFar"
               stroke="var(--color-accent)"
@@ -103,6 +120,12 @@ function TrendChart({ points, kind, previousName, onSelect }: Props) {
           <span className="w-3.5 border-t-2 border-dashed border-muted" aria-hidden="true" />
           {previousName} {formatMoney(before)}
         </span>
+        {projected !== null && (
+          <span className="flex items-center gap-1.5">
+            <span className="w-3.5 border-t-2 border-dotted border-accent" aria-hidden="true" />
+            Forecast ≈ {formatMoney(projected)}
+          </span>
+        )}
         <span className="ml-auto">Tap a {kind === 'year' ? 'month' : 'day'} to see it</span>
       </div>
     </div>

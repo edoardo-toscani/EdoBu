@@ -1,9 +1,11 @@
-// Plan tab: the savings goal, monthly limits per group or category with this
-// month's progress, and subscriptions found automatically.
+// Plan tab: the savings goal, expected income, monthly limits per group or
+// category with this month's progress, and subscriptions found automatically.
 import { useCallback, useState, type FormEvent } from 'react'
 import BudgetForm from '../components/BudgetForm'
 import BudgetRows from '../components/BudgetRows'
 import ErrorText from '../components/ErrorText'
+import ExpectedIncomeCard from '../components/ExpectedIncomeCard'
+import ExpectedIncomeForm from '../components/ExpectedIncomeForm'
 import ScreenHeader from '../components/ScreenHeader'
 import SubscriptionsCard from '../components/SubscriptionsCard'
 import Sheet from '../components/Sheet'
@@ -11,6 +13,7 @@ import { SkeletonRows } from '../components/Skeleton'
 import { fieldClass, haptic, secondaryButton } from '../components/ui'
 import { budgetStatuses, saveSavingsGoal, spendingEntries, useBudgets } from '../lib/budgets'
 import { useMonthTransactions } from '../lib/data'
+import { useExpectedIncome, type ExpectedIncome } from '../lib/expectedIncome'
 import { currentMonth, monthLabel } from '../lib/format'
 import type { Budget, Category, Group, Transaction } from '../lib/types'
 
@@ -75,6 +78,9 @@ function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
   const { rows } = useMonthTransactions(month, version)
   const [editing, setEditing] = useState<Budget | 'new' | null>(null)
   const close = useCallback(() => setEditing(null), [])
+  const { entries } = useExpectedIncome(version)
+  const [editingIncome, setEditingIncome] = useState<ExpectedIncome | 'new' | null>(null)
+  const closeIncome = useCallback(() => setEditingIncome(null), [])
 
   const statuses =
     budgets && rows ? budgetStatuses(budgets, spendingEntries(rows, categories), categories, groups) : null
@@ -87,6 +93,9 @@ function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
 
       {/* Savings goal (shown once loaded, so it starts from the saved value) */}
       {budgets && <SavingsGoalForm key={goal ?? 'none'} goal={goal} onChanged={onChanged} />}
+
+      {/* Money I know is coming (parents, salary) */}
+      <ExpectedIncomeCard entries={entries} monthRows={rows} onAdd={() => setEditingIncome('new')} onEdit={setEditingIncome} />
 
       {/* Budgets */}
       <section className="card flex flex-col gap-3 p-[18px]">
@@ -108,6 +117,19 @@ function Plan({ categories, groups, version, onChanged, onOpen }: Props) {
 
       {/* Subscriptions, found automatically */}
       <SubscriptionsCard categories={categories} version={version} onOpen={onOpen} onChanged={onChanged} />
+
+      {editingIncome && (
+        <Sheet title={editingIncome === 'new' ? 'Expected income' : 'Edit expected income'} onClose={closeIncome}>
+          <ExpectedIncomeForm
+            entry={editingIncome === 'new' ? null : editingIncome}
+            categories={categories}
+            onDone={(message) => {
+              setEditingIncome(null)
+              onChanged(message)
+            }}
+          />
+        </Sheet>
+      )}
 
       {editing && budgets && (
         <Sheet title={editing === 'new' ? 'New budget' : 'Edit budget'} onClose={close}>

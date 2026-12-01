@@ -18,7 +18,15 @@ export type GroupPart = { key: string; name: string; colour: string; amount: num
  * One point of the "spent so far" line: running total of this period (null after
  * today, so the line stops at today) and of the previous period at the same point.
  */
-export type TrendPoint = { index: number; label: string; tooltip: string; amount: number; soFar: number | null; previousSoFar: number }
+export type TrendPoint = {
+  index: number
+  label: string
+  tooltip: string
+  amount: number
+  soFar: number | null
+  previousSoFar: number
+  forecast?: number | null // from today to the end of the month, at my usual pace (see forecast.ts)
+}
 
 export type Dashboard = {
   moneyIn: number

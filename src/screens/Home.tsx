@@ -5,12 +5,14 @@
 import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import CategoryRows from '../components/charts/CategoryRows'
+import SpendingCalendar, { type DayMarker } from '../components/charts/SpendingCalendar'
 import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
 import DrillSheet from '../components/DrillSheet'
 import { MenuButton } from '../components/ScreenHeader'
 import BankBanner from '../components/BankBanner'
 import ErrorText from '../components/ErrorText'
+import ForecastCard from '../components/ForecastCard'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
 import BudgetRows from '../components/BudgetRows'
 import TransactionList from '../components/TransactionList'
@@ -18,7 +20,10 @@ import { focusRing } from '../components/ui'
 import { budgetStatuses, useBudgets } from '../lib/budgets'
 import { buildDashboard, type Slice } from '../lib/dashboard'
 import { useRangeTransactions } from '../lib/data'
-import { formatMoney, formatSigned } from '../lib/format'
+import { formatMoney, formatSigned, toISODate } from '../lib/format'
+import { expectedStatuses, useExpectedIncome } from '../lib/expectedIncome'
+import { buildForecast } from '../lib/forecast'
+import { detectSubscriptions, useHiddenSubscriptions } from '../lib/subscriptions'
 import {
   KIND_LABELS,
   PERIOD_KINDS,
@@ -115,12 +120,49 @@ function Home({ categories, groups, version, onOpen }: Props) {
   const loading = thisPeriod.rows === null
 
   const d = buildDashboard(period, thisPeriod.rows ?? [], lastPeriod.rows ?? [], categories, groups)
-  // Income arrives once or twice a month, so most weeks have none: "left" would
-  // show red every week. A week's big number is what I spent instead.
-  const showSpent = period.kind === 'week'
-  const shownAmount = useCountUp(showSpent ? d.moneyOut : d.left)
-  const overspent = !showSpent && d.left < 0
   const isCurrent = isCurrentPeriod(period)
+  const thisMonthNow = period.kind === 'month' && isCurrent
+
+  // Expected income (Plan) and, for the month I'm in, the end-of-month forecast
+  const [today] = useState(() => new Date())
+  const { entries: expected } = useExpectedIncome(version)
+  const hidden = useHiddenSubscriptions(version)
+  const [historyRange] = useState(() => ({
+    start: toISODate(new Date(today.getFullYear(), today.getMonth() - 3, 1)),
+    end: toISODate(new Date(today.getFullYear(), today.getMonth(), 1)),
+  }))
+  const history = useRangeTransactions(historyRange.start, historyRange.end, version)
+  const incomeStatuses =
+    period.kind === 'month' && expected && thisPeriod.rows
+      ? expectedStatuses(expected, period.start.getFullYear(), period.start.getMonth(), thisPeriod.rows)
+      : []
+  const pending = thisMonthNow ? incomeStatuses.reduce((sum, s) => sum + Math.round(s.remaining * 100), 0) / 100 : 0
+  const subscriptions =
+    thisMonthNow && history.rows && thisPeriod.rows && hidden ? detectSubscriptions([...history.rows, ...thisPeriod.rows], hidden, today) : null
+  const forecast =
+    thisMonthNow && subscriptions && history.rows && thisPeriod.rows && !loading
+      ? buildForecast({
+          today,
+          monthRows: thisPeriod.rows,
+          historyRows: history.rows,
+          categories,
+          statuses: incomeStatuses,
+          subscriptions,
+          goal: null, // filled in below, once budgets have loaded
+          moneyIn: d.moneyIn,
+          income: d.income,
+          spentSoFar: d.moneyOut,
+        })
+      : null
+
+  // Income arrives once or twice a month, so most weeks have none: "left" would
+  // show red every week. A week's big number is what I spent instead; so is a
+  // month's, while no income has come in and none is expected.
+  const noIncomeYet = period.kind === 'month' && d.moneyIn === 0 && pending === 0
+  const showSpent = period.kind === 'week' || noIncomeYet
+  const left = d.left + pending // what's left, counting income still expected this month
+  const shownAmount = useCountUp(showSpent ? d.moneyOut : left)
+  const overspent = !showSpent && left < 0
   const phrase = periodPhrase(period)
   const previousLabel = previousName(period, d.comparison.samePoint)
 
@@ -128,6 +170,22 @@ function Home({ categories, groups, version, onOpen }: Props) {
   const { budgets, goal } = useBudgets(version)
   const statuses = budgets && period.kind === 'month' ? budgetStatuses(budgets, d.spending, categories, groups) : []
   const goalReached = goal !== null && d.savingsRate !== null && d.savingsRate >= goal
+  const plan =
+    forecast && goal !== null && subscriptions && history.rows && thisPeriod.rows
+      ? buildForecast({
+          today,
+          monthRows: thisPeriod.rows,
+          historyRows: history.rows,
+          categories,
+          statuses: incomeStatuses,
+          subscriptions,
+          goal,
+          moneyIn: d.moneyIn,
+          income: d.income,
+          spentSoFar: d.moneyOut,
+        })
+      : forecast
+  const trendPoints = plan ? d.trend.map((p, i) => ({ ...p, forecast: plan.line[i] ?? null })) : d.trend
 
   // ---- Drill-downs: tap a group, a category or a day to see what's behind it ----
   const [drill, setDrill] = useState<Drill | null>(null)
@@ -158,7 +216,40 @@ function Home({ categories, groups, version, onOpen }: Props) {
   function drillPoint(index: number) {
     const point = d.trend[index]
     if (!point) return
-    setDrill({ title: point.tooltip, subtitle: 'Spent', entries: d.spending.filter((e) => bucketIndex(period, e.date) === index) })
+    const marker = period.kind === 'month' ? markers.get(index) : undefined
+    const extra = marker && (
+      <ul className="flex flex-col gap-1.5">
+        {(marker.income ?? []).map((x) => (
+          <li key={`in-${x.name}`} className="flex justify-between rounded-[14px] bg-raised px-3 py-2.5 text-[14px]">
+            <span>{x.name}, expected</span>
+            <span className="money font-semibold text-positive">{formatMoney(x.amount, '+')}</span>
+          </li>
+        ))}
+        {(marker.subscriptions ?? []).map((x) => (
+          <li key={`sub-${x.name}`} className="flex justify-between rounded-[14px] bg-raised px-3 py-2.5 text-[14px]">
+            <span>{x.name}, subscription due</span>
+            <span className="money font-semibold">{formatMoney(x.amount, '−')}</span>
+          </li>
+        ))}
+      </ul>
+    )
+    setDrill({ title: point.tooltip, subtitle: 'Spent', entries: d.spending.filter((e) => bucketIndex(period, e.date) === index), extra })
+  }
+
+  // Calendar dots: income still expected and subscriptions still due, on their day
+  const markers = new Map<number, DayMarker>()
+  if (thisMonthNow) {
+    for (const s of incomeStatuses) {
+      if (s.remaining <= 0) continue
+      const i = Math.max(Number(s.due.slice(8)), today.getDate()) - 1 // a late one shows today
+      const m = markers.get(i) ?? {}
+      markers.set(i, { ...m, income: [...(m.income ?? []), { name: s.entry.name, amount: s.remaining }] })
+    }
+    for (const s of plan?.upcoming ?? []) {
+      const i = Number(s.date.slice(8)) - 1
+      const m = markers.get(i) ?? {}
+      markers.set(i, { ...m, subscriptions: [...(m.subscriptions ?? []), { name: s.name, amount: s.amount }] })
+    }
   }
 
   const openGroupPart = d.groups.find((g) => g.key === openGroup)
@@ -256,10 +347,20 @@ function Home({ categories, groups, version, onOpen }: Props) {
                   </p>
                 )}
                 <HeroAmount amount={shownAmount} danger={overspent} />
+                {pending > 0 && (
+                  <p className="mt-1.5 text-[13px] text-white/75">
+                    Counting {formatMoney(pending)} still expected from{' '}
+                    {incomeStatuses
+                      .filter((s) => s.remaining > 0)
+                      .map((s) => s.entry.name)
+                      .join(' and ')}
+                  </p>
+                )}
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <div className="rounded-[14px] bg-white/[.08] px-3 py-2.5">
                     <p className="text-[11px] text-white/70">Money in</p>
                     <p className="text-[15px] font-semibold">{formatMoney(d.moneyIn)}</p>
+                    {pending > 0 && <p className="text-[11px] text-white/70">+{formatMoney(pending)} expected</p>}
                   </div>
                   <div className="rounded-[14px] bg-white/[.08] px-3 py-2.5">
                     <p className="text-[11px] text-white/70">Money out</p>
@@ -318,6 +419,17 @@ function Home({ categories, groups, version, onOpen }: Props) {
               )}
             </div>
           </dl>
+
+          {/* Where this month is heading (the month I'm in only) */}
+          {plan && (
+            <ForecastCard
+              forecast={plan}
+              monthEnd={new Date(today.getFullYear(), today.getMonth() + 1, 0).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+              goal={goal}
+              moneyIn={d.moneyIn}
+              spentSoFar={d.moneyOut}
+            />
+          )}
 
           {/* Budgets: month view only (they're monthly limits) */}
           {period.kind === 'month' && budgets && !loading && (
@@ -405,12 +517,31 @@ function Home({ categories, groups, version, onOpen }: Props) {
                 subtitle={`So far, against ${previousLabel}`}
                 chart={
                   <ChartSlot height={176}>
-                    <TrendChart points={d.trend} kind={period.kind} previousName={previousLabel} onSelect={drillPoint} />
+                    <TrendChart points={trendPoints} kind={period.kind} previousName={previousLabel} onSelect={drillPoint} />
                   </ChartSlot>
                 }
                 tableHeading={period.kind === 'year' ? 'Month' : 'Day'}
                 table={d.trend.filter((p) => p.amount > 0).map((p) => ({ label: p.tooltip, amount: p.amount }))}
               />
+
+              {period.kind === 'month' && (
+                <ChartSection
+                  title="Calendar"
+                  subtitle={thisMonthNow ? 'Darker days cost more. Dots show what’s still coming.' : 'Darker days cost more'}
+                  chart={
+                    <SpendingCalendar
+                      year={period.start.getFullYear()}
+                      month={period.start.getMonth()}
+                      perDay={d.trend.map((p) => p.amount)}
+                      todayIndex={thisMonthNow ? today.getDate() - 1 : -1}
+                      markers={markers}
+                      onSelect={drillPoint}
+                    />
+                  }
+                  tableHeading="Day"
+                  table={d.trend.filter((p) => p.amount > 0).map((p) => ({ label: p.tooltip, amount: p.amount }))}
+                />
+              )}
             </>
           ) : (
             <p className="card px-5 py-8 text-muted">
