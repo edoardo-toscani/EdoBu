@@ -9,8 +9,10 @@ import GroupBar from '../components/charts/GroupBar'
 import DrillSheet from '../components/DrillSheet'
 import ErrorText from '../components/ErrorText'
 import { SkeletonBlock, SkeletonRows } from '../components/Skeleton'
+import BudgetRows from '../components/BudgetRows'
 import TransactionList from '../components/TransactionList'
 import { focusRing } from '../components/ui'
+import { budgetStatuses, useBudgets } from '../lib/budgets'
 import { buildDashboard, type Slice } from '../lib/dashboard'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, formatSigned } from '../lib/format'
@@ -71,7 +73,7 @@ function HeroAmount({ amount, danger }: { amount: number; danger: boolean }) {
   )
 }
 
-/** Small ring showing the savings rate (full ring = 100% of income saved) */
+/** Small ring showing the savings rate: full ring = goal reached (or 100% saved, without a goal) */
 function SavingsRing({ rate }: { rate: number }) {
   const r = 18
   const circumference = 2 * Math.PI * r
@@ -118,6 +120,11 @@ function Home({ categories, groups, version, onOpen }: Props) {
   const isCurrent = isCurrentPeriod(period)
   const phrase = periodPhrase(period)
   const previousLabel = previousName(period, d.comparison.samePoint)
+
+  // Budgets (monthly) and the savings goal
+  const { budgets, goal } = useBudgets(version)
+  const statuses = budgets && period.kind === 'month' ? budgetStatuses(budgets, d.spending, categories, groups) : []
+  const goalReached = goal !== null && d.savingsRate !== null && d.savingsRate >= goal
 
   // ---- Drill-downs: tap a group, a category or a day to see what's behind it ----
   const [drill, setDrill] = useState<Drill | null>(null)
@@ -265,6 +272,13 @@ function Home({ categories, groups, version, onOpen }: Props) {
                   <dd>
                     <span className="mt-1 block text-[22px] font-bold tracking-tight">{percent(d.savingsRate)}</span>
                     <span className="text-xs text-muted">of income saved</span>
+                    {goal !== null && (
+                      <span className={`mt-1 block text-xs font-medium ${goalReached ? 'text-positive' : 'text-muted'}`}>
+                        {goalReached
+                          ? `✓ Goal ${percent(goal)} reached`
+                          : `Goal ${percent(goal)} · ${percent(goal - d.savingsRate)} to go`}
+                      </span>
+                    )}
                   </dd>
                 ) : (
                   <dd className="text-danger">
@@ -276,7 +290,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
                   </dd>
                 )}
               </div>
-              {d.savingsRate !== null && d.savingsRate >= 0 && <SavingsRing rate={d.savingsRate} />}
+              {d.savingsRate !== null && d.savingsRate >= 0 && <SavingsRing rate={goal ? d.savingsRate / goal : d.savingsRate} />}
             </div>
             <div className="card p-4">
               <dt className="text-xs text-muted">vs {previousLabel}</dt>
@@ -295,6 +309,26 @@ function Home({ categories, groups, version, onOpen }: Props) {
               )}
             </div>
           </dl>
+
+          {/* Budgets: month view only (they're monthly limits) */}
+          {period.kind === 'month' && budgets && !loading && (
+            <section className="card flex flex-col gap-3 p-[18px]">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-base font-semibold">Budgets</h2>
+                <a href="#/budgets" className={`rounded text-[13px] font-medium text-accent ${focusRing}`}>
+                  {statuses.length ? 'Edit' : 'Set up'}
+                </a>
+              </div>
+              {statuses.length ? (
+                <BudgetRows
+                  statuses={statuses}
+                  onSelect={(s) => setDrill({ title: `${s.name} budget`, subtitle: periodName, entries: s.entries })}
+                />
+              ) : (
+                <p className="text-[13px] text-muted">Set a monthly limit for a group like Food out, and see how close you are here.</p>
+              )}
+            </section>
+          )}
 
           {loading ? (
             <div className="card p-[18px]">

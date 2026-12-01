@@ -7,7 +7,7 @@ export const fieldClass =
 
 export const primaryButton = `press btn-primary w-full rounded-[14px] px-4 py-3.5 text-base font-semibold disabled:opacity-60 ${focusRing} focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`
 
-export const secondaryButton = `press rounded-[14px] border border-line bg-raised px-4 py-2.5 font-semibold text-accent ${focusRing}`
+export const secondaryButton = `press shrink-0 whitespace-nowrap rounded-[14px] border border-line bg-raised px-4 py-2.5 font-semibold text-accent ${focusRing}`
 
 /** A tappable list row (transactions, categories, settings links) */
 export const rowButton = `press flex w-full items-center gap-3 rounded-[14px] py-2.5 text-left ${focusRing}`

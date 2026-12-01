@@ -7,7 +7,7 @@ import { focusRing } from './ui'
 type Props = { route: Route; onAdd: () => void }
 
 // Categories, Groups and Rules live inside Settings, so Settings stays highlighted there
-const SECTION: Partial<Record<Route, Route>> = { categories: 'settings', groups: 'settings', rules: 'settings' }
+const SECTION: Partial<Record<Route, Route>> = { categories: 'settings', groups: 'settings', rules: 'settings', budgets: 'settings' }
 
 function BottomNav({ route, onAdd }: Props) {
   const section = SECTION[route] ?? route

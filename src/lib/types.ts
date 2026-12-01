@@ -49,6 +49,14 @@ export type Rule = {
   priority: number
 }
 
+/** A monthly limit for one group or one category (see 0006_budgets_and_goal.sql) */
+export type Budget = {
+  id: string
+  group_id: string | null
+  category_id: string | null
+  amount: number // per month
+}
+
 export type Month = {
   year: number
   month: number // 0 = January … 11 = December (like JavaScript dates)

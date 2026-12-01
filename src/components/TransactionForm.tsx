@@ -20,8 +20,9 @@ import SplitEditor from './SplitEditor'
 type Props = {
   categories: Category[]
   transaction: Transaction | null // null = adding a new one
-  // offer: set when I re-categorized an imported transaction, to suggest a rule
-  onDone: (message: string, offer?: RuleOfferInfo) => void
+  // offer: set when I re-categorized an imported transaction, to suggest a rule;
+  // spentIn: categories this spending went into, so the app can warn about budgets
+  onDone: (message: string, offer?: RuleOfferInfo, spentIn?: string[]) => void
 }
 
 function TransactionForm({ categories, transaction, onDone }: Props) {
@@ -139,10 +140,15 @@ function TransactionForm({ categories, transaction, onDone }: Props) {
     }
     setBusy(false)
     haptic()
-    if (splitting) return onDone('Saved')
+    // Categories this money went out to (for the budget warning)
+    const spentIn =
+      direction === 'out'
+        ? (splitting ? parts.map((p) => p.categoryId) : [categoryId]).filter((id): id is string => !!id)
+        : []
+    if (splitting) return onDone('Saved', undefined, spentIn)
     const recategorized =
       transaction?.source !== 'manual' && transaction?.merchant && categoryId && categoryId !== transaction.category_id
-    onDone('Saved', recategorized ? { matchText: transaction.merchant!, categoryId } : undefined)
+    onDone('Saved', recategorized ? { matchText: transaction.merchant!, categoryId } : undefined, spentIn)
   }
 
   async function handleDelete() {

@@ -9,6 +9,7 @@ import Sheet from './components/Sheet'
 import TransactionDetail from './components/TransactionDetail'
 import TransactionForm from './components/TransactionForm'
 import { useAppLock } from './lib/appLock'
+import { budgetWarning } from './lib/budgets'
 import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
 import { fetchGroups } from './lib/groups'
 import { useRoute } from './lib/route'
@@ -16,6 +17,7 @@ import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
 import type { Category, Group, Transaction } from './lib/types'
 import Login from './Login'
+import Budgets from './screens/Budgets'
 import Categories from './screens/Categories'
 import Groups from './screens/Groups'
 import Home from './screens/Home'
@@ -84,17 +86,23 @@ function LoggedIn({ email }: { email: string }) {
   // Hide the confirmation after 2 seconds
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 2000)
+    const timer = setTimeout(() => setToast(''), toast.length > 12 ? 3500 : 2000)
     return () => clearTimeout(timer)
   }, [toast])
 
   const closeSheet = useCallback(() => setEditing(null), [])
   const closeDetail = useCallback(() => setViewing(null), [])
 
-  function handleDone(message: string, offer?: RuleOfferInfo) {
+  function handleDone(message: string, offer?: RuleOfferInfo, spentIn: string[] = []) {
     setEditing(null)
     setVersion((v) => v + 1)
     setToast(message)
+    // If this pushed a budget to 90%+ (or over), say so: "Saved · Food out at 92% of budget"
+    if (spentIn.length && categories && groups) {
+      budgetWarning(spentIn, categories, groups)
+        .then((warning) => warning && setToast(`${message} · ${warning}`))
+        .catch(() => {}) // a nice-to-have; the save itself already worked
+    }
     if (!offer) return
     // Only offer a rule if no existing rule already sorts it that way
     loadRules()
@@ -151,6 +159,9 @@ function LoggedIn({ email }: { email: string }) {
         )}
         {route === 'groups' && <Groups groups={groups} categories={categories} onChanged={handleSettingsChanged} />}
         {route === 'rules' && <Rules categories={categories} version={version} onChanged={handleSettingsChanged} />}
+        {route === 'budgets' && (
+          <Budgets categories={categories} groups={groups} version={version} onChanged={handleSettingsChanged} />
+        )}
       </main>
 
       <BottomNav route={route} onAdd={() => setEditing('new')} />

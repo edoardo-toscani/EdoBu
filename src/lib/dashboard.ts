@@ -38,7 +38,7 @@ export type Dashboard = {
 const MAX_CATEGORY_BARS = 7 // DESIGN.md: top 7 + "Other", never more than 8 colours
 
 /** Spending only: money out that isn't a savings transfer or money held for others. */
-function isSpending(t: Transaction, byId: Map<string, Category>): boolean {
+export function isSpending(t: Transaction, byId: Map<string, Category>): boolean {
   if (t.direction !== 'out') return false
   const type = t.category_id ? byId.get(t.category_id)?.type : undefined
   return type !== 'transfer' && type !== 'held'

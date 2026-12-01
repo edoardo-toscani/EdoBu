@@ -51,6 +51,7 @@ function Settings({ email }: { email: string }) {
       <h1 className="text-xl font-semibold">Settings</h1>
 
       <ul className="card divide-y divide-line px-[18px] py-1">
+        {link('#/budgets', 'Budgets and goal', 'Monthly limits and how much to save')}
         {link('#/categories', 'Categories', 'Create, rename, change icon or delete')}
         {link('#/groups', 'Groups', 'Add up related categories, like Food out')}
         {link('#/rules', 'Rules', 'Sort imported transactions automatically')}
