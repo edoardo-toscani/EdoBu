@@ -1,10 +1,12 @@
 // Formatting money and dates the way DESIGN.md asks for.
+import { MASKED_MONEY, amountsHidden } from './privacy'
 import type { Month } from './types'
 
 const MINUS = '−' // a real minus sign, not a hyphen
 
 /** 1234.5 -> "€1.234,50". Pass sign "+" or "−" to put it in front: "−€25,20". */
 export function formatMoney(amount: number, sign: '+' | '−' | '' = ''): string {
+  if (amountsHidden()) return `${sign}${MASKED_MONEY}` // "Hide amounts" is on
   const [whole, cents] = Math.abs(amount).toFixed(2).split('.')
   const withDots = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   return `${sign}€${withDots},${cents}`

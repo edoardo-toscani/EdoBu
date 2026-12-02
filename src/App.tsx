@@ -1,6 +1,6 @@
 // The app shell: login screen when logged out; when logged in, the screens,
 // the bottom navigation and the add/edit panel.
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import BottomNav from './components/BottomNav'
 import LockScreen from './components/LockScreen'
@@ -15,6 +15,7 @@ import { budgetWarning } from './lib/budgets'
 import { fetchCategories, loadCategories, setColourGroups } from './lib/categories'
 import { fetchGroups } from './lib/groups'
 import { OpenMenuContext } from './lib/menu'
+import { PrivacyContext, amountsHidden, setAmountsHidden } from './lib/privacy'
 import { useRoute } from './lib/route'
 import { loadRules, matchRule } from './lib/rules'
 import { supabase } from './lib/supabase'
@@ -138,6 +139,18 @@ function LoggedIn({ email }: { email: string }) {
   const closeSheet = useCallback(() => setEditing(null), [])
   const closeDetail = useCallback(() => setViewing(null), [])
   const [menuOpen, setMenuOpen] = useState(false) // the slide-in menu
+  // "Hide amounts" (the eye button): changing it re-draws every screen
+  const [amountsAreHidden, setAmountsAreHidden] = useState(amountsHidden)
+  const privacy = useMemo(
+    () => ({
+      hidden: amountsAreHidden,
+      toggle: () => {
+        setAmountsHidden(!amountsAreHidden)
+        setAmountsAreHidden(!amountsAreHidden)
+      },
+    }),
+    [amountsAreHidden],
+  )
   const openMenu = useCallback(() => setMenuOpen(true), [])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
@@ -187,6 +200,7 @@ function LoggedIn({ email }: { email: string }) {
   const screenProps = { categories, version, onOpen: setViewing }
 
   return (
+    <PrivacyContext.Provider value={privacy}>
     <OpenMenuContext.Provider value={openMenu}>
       {/* The dashboard gets two columns on a laptop (max ~1100px); other screens stay phone-width */}
       <main className={`mx-auto px-4 pt-6 pb-32 ${route === 'home' ? 'max-w-[1100px]' : 'max-w-md'}`}>
@@ -294,6 +308,7 @@ function LoggedIn({ email }: { email: string }) {
         {toast && <p className="rounded-full bg-fg px-4 py-2 font-semibold text-canvas shadow-md">{toast}</p>}
       </div>
     </OpenMenuContext.Provider>
+    </PrivacyContext.Provider>
   )
 }
 

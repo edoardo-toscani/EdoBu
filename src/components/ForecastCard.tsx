@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronDownIcon } from '@heroicons/react/24/outline'
 import type { Forecast } from '../lib/forecast'
 import { formatMoney, formatSigned } from '../lib/format'
+import { maskPercent } from '../lib/privacy'
 import { focusRing } from './ui'
 
 type Props = { forecast: Forecast; monthEnd: string; goal: number | null; moneyIn: number; spentSoFar: number }
@@ -11,7 +12,7 @@ type Props = { forecast: Forecast; monthEnd: string; goal: number | null; moneyI
 function ForecastCard({ forecast: f, monthEnd, goal, moneyIn, spentSoFar }: Props) {
   const [open, setOpen] = useState(false)
   const short = f.projectedLeft < 0
-  const goalText = goal ? ` and still save ${Math.round(goal * 100)}%` : ''
+  const goalText = goal ? ` and still save ${maskPercent(`${Math.round(goal * 100)}%`)}` : ''
 
   return (
     <section className="card flex flex-col gap-3 p-[18px]">
@@ -41,7 +42,7 @@ function ForecastCard({ forecast: f, monthEnd, goal, moneyIn, spentSoFar }: Prop
         {f.safePerDay > 0
           ? `Spend up to ${formatMoney(f.safePerDay)} a day until ${monthEnd}${goalText}.`
           : goal
-            ? `No room left this month if you want to save ${Math.round(goal * 100)}%.`
+            ? `No room left this month if you want to save ${maskPercent(`${Math.round(goal * 100)}%`)}.`
             : 'No room left this month: spending is already at your income.'}
       </p>
 

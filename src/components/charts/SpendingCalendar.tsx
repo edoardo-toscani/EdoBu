@@ -2,6 +2,7 @@
 // Days still to come show what's expected: a green dot for income, an amber dot
 // for a subscription due. Tap a day to see its payments.
 import { formatMoney } from '../../lib/format'
+import { amountsHidden } from '../../lib/privacy'
 import { focusRing } from '../ui'
 
 export type DayMarker = { income?: { name: string; amount: number }[]; subscriptions?: { name: string; amount: number }[] }
@@ -20,6 +21,7 @@ const amber = 'var(--color-cat-4)'
 
 /** "€12", "€1,2k": short enough for a small square */
 function short(amount: number): string {
+  if (amountsHidden()) return '' // "Hide amounts": the shading stays, the numbers go
   if (amount >= 1000) return `€${(amount / 1000).toFixed(1).replace('.', ',')}k`
   return `€${Math.round(amount)}`
 }

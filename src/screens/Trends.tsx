@@ -12,6 +12,7 @@ import { focusRing, rowButton } from '../components/ui'
 import { isSpending } from '../lib/dashboard'
 import { useRangeTransactions } from '../lib/data'
 import { formatMoney, toISODate } from '../lib/format'
+import { maskPercent } from '../lib/privacy'
 import { expandSplits, originalId } from '../lib/splits'
 import { buildTrends, categoriesOfGroup, lastMonths, monthlyAverage, type Series } from '../lib/trends'
 import type { Category, Group, Transaction } from '../lib/types'
@@ -180,7 +181,7 @@ function Trends({ categories, groups, version, onOpen }: Props) {
                         {change !== null && last > 0 && Math.abs(change) >= 0.15 && (
                           <span className={change > 0 ? 'text-[var(--color-cat-4)]' : 'text-positive'}>
                             {' '}
-                            · last month {change > 0 ? '↑' : '↓'} {Math.round(Math.abs(change) * 100)}%
+                            · last month {change > 0 ? '↑' : '↓'} {maskPercent(`${Math.round(Math.abs(change) * 100)}%`)}
                           </span>
                         )}
                       </span>

@@ -10,6 +10,7 @@ import { useRangeTransactions } from '../lib/data'
 import { expectedTotal, useExpectedIncome } from '../lib/expectedIncome'
 import { formatMoney, toISODate } from '../lib/format'
 import { periodContaining, shiftPeriod } from '../lib/period'
+import { maskPercent } from '../lib/privacy'
 import { originalId } from '../lib/splits'
 import { shopKey } from '../lib/subscriptions'
 import type { Category, Group } from '../lib/types'
@@ -19,7 +20,7 @@ import { focusRing } from './ui'
 type Props = { year: number; month: number; categories: Category[]; groups: Group[]; version: number; onClose: () => void }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const percent = (f: number) => `${Math.round(Math.abs(f) * 100)}%`
+const percent = (f: number) => maskPercent(`${Math.round(Math.abs(f) * 100)}%`)
 
 function MonthReview({ year, month, categories, groups, version, onClose }: Props) {
   const period = periodContaining('month', new Date(year, month, 1))

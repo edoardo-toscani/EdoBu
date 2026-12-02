@@ -68,6 +68,7 @@ Icon badges use the hue at 16% opacity as background and the full hue for the ic
 
 - **Bottom tabs** (daily use): Home · Activity · **+** · Plan · Insights. Heroicons, outline when inactive, solid when active.
 - **Slide-in menu** (the EB button, top left of every screen): Money (Budgets and goal, Trends, Bank connection, To review, Import from N26) · Organise (Categories, Groups, Rules) · Account (Notifications, Fingerprint lock, Log out). Each item has a tinted icon badge.
+- **Hide amounts** (eye button, top right of every screen): replaces every amount with `€••••` and every percentage with `••%` until tapped again; charts keep their shapes. Remembered per device.
 - **Banners on Home**, only when there's something to act on: payments to review, N26 access ending, a subscription that changed price, last month's review (first week of a month).
 
 ## Charts

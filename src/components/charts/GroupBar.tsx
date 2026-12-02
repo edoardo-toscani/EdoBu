@@ -1,6 +1,7 @@
 // My spending groups: one rounded bar split into parts, with a two-column legend of
 // shares. Tap a part or a legend item to open that group (the others dim).
 import type { GroupPart } from '../../lib/dashboard'
+import { maskPercent } from '../../lib/privacy'
 import { focusRing } from '../ui'
 
 type Props = { parts: GroupPart[]; selected?: string | null; onSelect?: (key: string) => void }
@@ -35,7 +36,7 @@ function GroupBar({ parts, selected, onSelect }: Props) {
             >
               <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: p.colour }} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{p.name}</span>
-              <span className="text-muted">{share(p.amount)}%</span>
+              <span className="text-muted">{maskPercent(`${share(p.amount)}%`)}</span>
             </button>
           </li>
         ))}

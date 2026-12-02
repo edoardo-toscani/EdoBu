@@ -10,7 +10,7 @@ import SpendingCalendar, { type DayMarker } from '../components/charts/SpendingC
 import ChartSection from '../components/charts/ChartSection'
 import GroupBar from '../components/charts/GroupBar'
 import DrillSheet from '../components/DrillSheet'
-import { MenuButton } from '../components/ScreenHeader'
+import { HideAmountsButton, MenuButton } from '../components/ScreenHeader'
 import BankBanner from '../components/BankBanner'
 import ErrorText from '../components/ErrorText'
 import ForecastCard from '../components/ForecastCard'
@@ -47,6 +47,7 @@ import {
 import type { Category, Group, Transaction } from '../lib/types'
 import { originalId } from '../lib/splits'
 import { useCountUp } from '../lib/useCountUp'
+import { maskPercent, usePrivacy } from '../lib/privacy'
 
 // The chart library is big, so the trend chart loads separately, after the screen
 // is already showing: the app opens faster, and the chart appears a moment later.
@@ -64,7 +65,7 @@ const RECENT_COUNT = 8
 /** 0.31 -> "31%". Small changes keep one decimal, so it never says just "0%": 0.004 -> "0,4%". */
 const percent = (fraction: number) => {
   const value = Math.abs(fraction) * 100
-  return value < 9.95 && Math.round(value) !== value ? `${value.toFixed(1).replace('.', ',')}%` : `${Math.round(value)}%`
+  return maskPercent(value < 9.95 && Math.round(value) !== value ? `${value.toFixed(1).replace('.', ',')}%` : `${Math.round(value)}%`)
 }
 
 function greeting(): string {
@@ -79,7 +80,8 @@ function HeroAmount({ amount, danger }: { amount: number; danger: boolean }) {
   return (
     <p className={`mt-1.5 text-[52px] leading-none font-bold tracking-[-0.03em] ${danger ? 'text-danger' : 'text-white'}`}>
       {whole}
-      <span className="text-[0.45em] font-semibold tracking-normal opacity-70">,{cents}</span>
+      {/* No cents while "Hide amounts" is on (the text is just €••••) */}
+      {cents !== undefined && <span className="text-[0.45em] font-semibold tracking-normal opacity-70">,{cents}</span>}
     </p>
   )
 }
@@ -128,6 +130,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
 
   // Expected income (Plan) and, for the month I'm in, the end-of-month forecast
   const [today] = useState(() => new Date())
+  const privacy = usePrivacy() // "Hide amounts": also hides the savings ring (it shows a percentage)
   const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1)
   const lastMonthName = lastMonth.toLocaleDateString('en-GB', { month: 'long' })
   const [reviewing, setReviewing] = useState(false) // Month in Review open
@@ -311,6 +314,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
           </h1>
         </div>
         <div className="flex gap-1">
+          <HideAmountsButton />
           <button onClick={() => move(-1)} aria-label={`Previous ${period.kind}`} className={arrowClass}>
             <ChevronLeftIcon className="size-5" aria-hidden="true" />
           </button>
@@ -471,7 +475,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
                   </dd>
                 )}
               </div>
-              {d.savingsRate !== null && d.savingsRate >= 0 && <SavingsRing rate={goal ? d.savingsRate / goal : d.savingsRate} />}
+              {d.savingsRate !== null && d.savingsRate >= 0 && !privacy.hidden && <SavingsRing rate={goal ? d.savingsRate / goal : d.savingsRate} />}
             </div>
             <div className="card p-4">
               <dt className="text-xs text-muted">vs {previousLabel}</dt>
@@ -560,7 +564,7 @@ function Home({ categories, groups, version, onOpen }: Props) {
                 table={d.groups.map((g) => ({
                   label: g.name,
                   amount: g.amount,
-                  extra: `${Math.round((g.amount / d.moneyOut) * 100)}%`,
+                  extra: maskPercent(`${Math.round((g.amount / d.moneyOut) * 100)}%`),
                 }))}
               />
 

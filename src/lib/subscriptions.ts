@@ -3,6 +3,7 @@
 // Worked out from history, so nothing has to be set up by hand.
 import { useEffect, useState } from 'react'
 import { normalizeText } from './autoSort'
+import { formatMoney } from './format'
 import { supabase } from './supabase'
 import type { Transaction } from './types'
 
@@ -181,7 +182,7 @@ const ALERT_DAYS = 45 // only recent changes are news
 /** Recent price changes and new subscriptions, minus the ones I've dismissed. */
 export function subscriptionAlerts(subs: Subscription[], dismissed: string[], today = new Date()): SubscriptionAlert[] {
   const recent = (iso: string) => (today.getTime() - toDate(iso).getTime()) / day <= ALERT_DAYS
-  const money = (n: number) => `€${n.toFixed(2).replace('.', ',')}`
+  const money = (n: number) => formatMoney(n)
   const alerts: SubscriptionAlert[] = []
   for (const sub of subs) {
     if (sub.previousAmount !== undefined && sub.changedOn && recent(sub.changedOn)) {

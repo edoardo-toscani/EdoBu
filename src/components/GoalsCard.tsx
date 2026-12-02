@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { CheckCircleIcon } from '@heroicons/react/24/outline'
 import { formatMoney, parseAmount } from '../lib/format'
+import { maskPercent } from '../lib/privacy'
 import { addContribution, deleteContribution, goalProgress, setGoalDone, type GoalProgress, type SavingsGoal } from '../lib/goals'
 import type { Category, Transaction } from '../lib/types'
 import ErrorText from './ErrorText'
@@ -207,7 +208,7 @@ function GoalDetail({ goal, progress: p, onEdit, onOpen, onChanged, onClose }: D
             <p className="text-[13px] text-white/75">Saved</p>
             <p className="text-3xl font-bold tracking-tight">{formatMoney(p.saved)}</p>
             <p className="text-[13px] text-white/75">
-              {Math.round(p.share * 100)}% of {formatMoney(goal.target)}
+              {maskPercent(`${Math.round(p.share * 100)}%`)} of {formatMoney(goal.target)}
             </p>
           </div>
         </div>

@@ -4,6 +4,7 @@
 import { budgetStatuses, spendingEntries } from './budgets'
 import { formatMoney, toISODate } from './format'
 import { fromISODate } from './period'
+import { maskPercent } from './privacy'
 import { originalId } from './splits'
 import type { Subscription } from './subscriptions'
 import type { Budget, Category, Group, Transaction } from './types'
@@ -36,7 +37,7 @@ type Input = {
 }
 
 const cents = (list: Transaction[]) => list.reduce((sum, t) => sum + Math.round(t.amount * 100), 0) / 100
-const pct = (fraction: number) => `${Math.round(Math.abs(fraction) * 100)}%`
+const pct = (fraction: number) => maskPercent(`${Math.round(Math.abs(fraction) * 100)}%`)
 const monthKey = (iso: string) => iso.slice(0, 7) // "2026-11"
 const dayOfMonth = (iso: string) => Number(iso.slice(8, 10))
 
