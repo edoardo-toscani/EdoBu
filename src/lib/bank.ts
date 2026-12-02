@@ -40,7 +40,11 @@ type BankTransaction = {
 
 export type SyncResult = { connected: boolean; expired?: boolean; added: number; toReview: number }
 
-const AUTO_SYNC_HOURS = 6 // the app syncs by itself when opened, at most this often
+// The app syncs by itself when opened (or brought back), at most this often. Short on
+// purpose: the scheduled checks also update "last synced", so a long wait here meant
+// money that arrived after a check didn't show up when I opened the app. Syncs while I'm
+// in the app don't count towards N26's 4 background reads a day.
+const AUTO_SYNC_MINUTES = 15
 const FIRST_SYNC_DAYS = 90 // how far back the first sync looks
 const OVERLAP_DAYS = 5 // later syncs look back a bit, to catch late bookings
 const SAME_PAYMENT_DAYS = 3 // a CSV row this close with the same amount is the same payment
@@ -282,7 +286,7 @@ export function useAutoSync(categories: Category[] | null, onResult: (result: Sy
         const connection = await fetchConnection()
         if (!connection || connection.status !== 'active') return
         const last = connection.last_synced_at ? new Date(connection.last_synced_at).getTime() : 0
-        if (Date.now() - last < AUTO_SYNC_HOURS * 3_600_000) return
+        if (Date.now() - last < AUTO_SYNC_MINUTES * 60_000) return
         report.current(await syncOnce(categories!))
       } catch {
         // Quiet in the background; the Bank screen shows problems when I sync by hand
