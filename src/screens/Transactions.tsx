@@ -1,16 +1,16 @@
 // Transactions for one month, or all time, grouped by day, with search and a category
 // filter. A summary line adds up whatever is showing.
 import { useState } from 'react'
+import CategoryPicker from '../components/CategoryPicker'
 import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { fieldClass, focusRing } from '../components/ui'
-import { TYPE_LABELS } from '../lib/categories'
 import { useRangeTransactions } from '../lib/data'
 import { categoryIdsOf, netAmount } from '../lib/splits'
 import { currentMonth, formatMoney, monthLabel, monthRange, shiftMonth } from '../lib/format'
-import type { Category, CategoryType, Transaction } from '../lib/types'
+import type { Category, Transaction } from '../lib/types'
 
 type Props = { categories: Category[]; version: number; onOpen: (t: Transaction) => void }
 
@@ -45,7 +45,6 @@ function Transactions({ categories, version, onOpen }: Props) {
   const sum = (direction: 'in' | 'out') =>
     visible.filter((t) => t.direction === direction).reduce((acc, t) => acc + Math.round(netAmount(t) * 100), 0) / 100 // paybacks net out
   const where = scope === 'all' ? 'all time' : monthLabel(month)
-  const types = Object.keys(TYPE_LABELS) as CategoryType[]
 
   const arrowClass = `press grid size-10 place-items-center rounded-xl text-xl text-accent hover:bg-raised ${focusRing}`
 
@@ -82,29 +81,21 @@ function Transactions({ categories, version, onOpen }: Props) {
       </div>
 
       {/* Search and filter */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3">
         <label>
           <span className="sr-only">Search</span>
           <input type="search" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} className={fieldClass} />
         </label>
-        <label>
-          <span className="sr-only">Category</span>
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={fieldClass}>
-            <option value={ALL}>All categories</option>
-            <option value={NONE}>Uncategorized</option>
-            {types.map((type) => (
-              <optgroup key={type} label={TYPE_LABELS[type]}>
-                {categories
-                  .filter((c) => c.type === type)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <CategoryPicker
+          title="Show category"
+          value={categoryFilter}
+          onChange={setCategoryFilter}
+          categories={categories}
+          extras={[
+            { value: ALL, label: 'All categories', icon: 'all' },
+            { value: NONE, label: 'Uncategorized', icon: 'none' },
+          ]}
+        />
       </div>
 
       {error && <ErrorText>Couldn't load transactions: {error}. Check your connection and reload the page.</ErrorText>}

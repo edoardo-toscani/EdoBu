@@ -1,9 +1,9 @@
 // Splitting one transaction into parts, each with its own category.
 // Shows live how much is still left to assign; Save only works once it adds up.
-import { TYPE_LABELS } from '../lib/categories'
+import CategoryPicker from './CategoryPicker'
 import { formatMoney } from '../lib/format'
 import { remainingCents, type PartDraft } from '../lib/splits'
-import type { Category, CategoryType } from '../lib/types'
+import type { Category } from '../lib/types'
 import { focusRing } from './ui'
 
 type Props = {
@@ -13,7 +13,6 @@ type Props = {
   total: number | null // the transaction's amount, or null while it isn't a valid number
 }
 
-const TYPES = Object.keys(TYPE_LABELS) as CategoryType[]
 
 const smallField = `rounded-xl border border-line bg-raised px-2.5 py-2 text-base text-fg ${focusRing}`
 
@@ -50,28 +49,16 @@ function SplitEditor({ parts, onChange, options, total }: Props) {
                 className={`money w-full ${smallField}`}
               />
             </label>
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Category of part {i + 1}</span>
-              <select
+            <div className="min-w-0 flex-1">
+              <CategoryPicker
+                small
+                title={`Category of part ${i + 1}`}
                 value={p.categoryId ?? ''}
-                onChange={(e) => update(p.key, { categoryId: e.target.value || null })}
-                className={`w-full ${smallField}`}
-              >
-                <option value="">Uncategorized</option>
-                {TYPES.map((type) => {
-                  const list = options.filter((c) => c.type === type)
-                  return list.length === 0 ? null : (
-                    <optgroup key={type} label={TYPE_LABELS[type]}>
-                      {list.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )
-                })}
-              </select>
-            </label>
+                onChange={(v) => update(p.key, { categoryId: v || null })}
+                categories={options}
+                extras={[{ value: '', label: 'Uncategorized', icon: 'none' }]}
+              />
+            </div>
             {parts.length > 2 && (
               <button
                 type="button"

@@ -1,9 +1,9 @@
 // Create or edit a rule: "if the description contains X -> category Y".
 import { useState, type FormEvent } from 'react'
-import { TYPE_LABELS } from '../lib/categories'
 import { deleteRule, saveRule } from '../lib/rules'
-import type { Category, CategoryType, Rule } from '../lib/types'
+import type { Category, Rule } from '../lib/types'
 import ConfirmDelete from './ConfirmDelete'
+import CategoryPicker from './CategoryPicker'
 import ErrorText from './ErrorText'
 import { fieldClass, primaryButton } from './ui'
 
@@ -13,7 +13,6 @@ type Props = {
   onDone: (message: string) => void
 }
 
-const TYPES = Object.keys(TYPE_LABELS) as CategoryType[]
 
 function RuleForm({ rule, categories, onDone }: Props) {
   const [matchText, setMatchText] = useState(rule?.match_text ?? '')
@@ -58,22 +57,7 @@ function RuleForm({ rule, categories, onDone }: Props) {
 
       <label className="flex flex-col gap-1">
         <span className="text-sm text-muted">Put it in</span>
-        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={fieldClass}>
-          <option value="" disabled>
-            Pick a category
-          </option>
-          {TYPES.map((type) => (
-            <optgroup key={type} label={TYPE_LABELS[type]}>
-              {categories
-                .filter((c) => c.type === type)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
+        <CategoryPicker title="Put it in" value={categoryId} onChange={setCategoryId} categories={categories} />
       </label>
 
       {error && <ErrorText>{error}</ErrorText>}

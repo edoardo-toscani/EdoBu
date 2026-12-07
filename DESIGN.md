@@ -61,6 +61,7 @@ Icon badges use the hue at 16% opacity as background and the full hue for the ic
 
 - Cards: radius 24px, padding 18px, `surface` gradient, 1px `line` border, soft shadow `0 10px 30px rgba(0,0,0,.35)`. 14px between cards.
 - Icon badges: 36–40px, radius 12px. Inputs and chips: `raised`, radius 12–14px.
+- **No built-in phone dropdowns** (they're grey and ignore the theme). Choosing a category opens an EdoBu sheet (`CategoryPicker`): search, grouped by type, icon badges, the current choice ticked.
 - Bottom navigation: a floating pill (radius 24px, blurred `surface` at 78%), 14px from the screen edges; the **+** button is a raised gradient square (radius 17px) in the middle — still the most prominent control.
 - Mobile-first, 18px side padding. Desktop: same screens, two columns, max ~1100px.
 

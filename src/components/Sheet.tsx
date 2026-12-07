@@ -9,10 +9,11 @@ function Sheet({ title, onClose, children }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
+    const before = document.body.style.overflow // a sheet on top of a sheet gives it back as it was
     document.body.style.overflow = 'hidden' // don't scroll the page behind the panel
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      document.body.style.overflow = before
     }
   }, [onClose])
 

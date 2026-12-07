@@ -1,16 +1,16 @@
 // Import from N26: choose CSV files -> preview (fix categories, duplicates skipped) -> save.
 import { useState, type ChangeEvent } from 'react'
-import CategoryBadge from '../components/CategoryBadge'
+import CategoryPicker from '../components/CategoryPicker'
 import ErrorText from '../components/ErrorText'
 import ScreenHeader from '../components/ScreenHeader'
 import { focusRing, primaryButton } from '../components/ui'
-import { TYPE_LABELS, categoriesFor } from '../lib/categories'
+import { categoriesFor } from '../lib/categories'
 import { loadMemory, sortAll, type SortReason } from '../lib/autoSort'
 import { dayLabel, formatTransactionAmount } from '../lib/format'
 import { findExisting, saveImport } from '../lib/importer'
 import { readN26File, type ImportRow } from '../lib/n26'
 import { loadRules } from '../lib/rules'
-import type { Category, CategoryType } from '../lib/types'
+import type { Category } from '../lib/types'
 
 type Props = { categories: Category[]; onImported: (message: string) => void }
 
@@ -23,7 +23,6 @@ const REASON_LABELS: Record<SortReason, string> = {
   none: '',
 }
 
-const TYPES = Object.keys(TYPE_LABELS) as CategoryType[]
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`
@@ -187,7 +186,6 @@ function ImportScreen({ categories, onImported }: Props) {
       <ul className="card flex flex-col divide-y divide-line px-[18px] py-1">
         {visible.map((p) => {
           const options = categoriesFor(p.row.direction, categories)
-          const category = categories.find((c) => c.id === p.categoryId)
           return (
             <li key={p.row.importHash} className="flex flex-col gap-2 py-3">
               <div className="flex items-start gap-3">
@@ -200,29 +198,14 @@ function ImportScreen({ categories, onImported }: Props) {
                 </span>
                 <span className={`money shrink-0 text-sm font-semibold ${p.row.direction === 'in' ? 'text-positive' : ''}`}>{formatTransactionAmount(p.row.amount, p.row.direction)}</span>
               </div>
-              <label className="flex items-center gap-2">
-                <CategoryBadge category={category} size={30} />
-                <span className="sr-only">Category for {p.row.merchant}</span>
-                <select
-                  value={p.categoryId ?? ''}
-                  onChange={(e) => setCategory(p.index, e.target.value)}
-                  className={`w-full rounded-xl border border-line bg-raised px-2.5 py-1.5 text-sm text-fg ${focusRing}`}
-                >
-                  <option value="">Uncategorized</option>
-                  {TYPES.map((type) => {
-                    const list = options.filter((c) => c.type === type)
-                    return list.length === 0 ? null : (
-                      <optgroup key={type} label={TYPE_LABELS[type]}>
-                        {list.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )
-                  })}
-                </select>
-              </label>
+              <CategoryPicker
+                small
+                title={`Category for ${p.row.merchant || 'this payment'}`}
+                value={p.categoryId ?? ''}
+                onChange={(v) => setCategory(p.index, v)}
+                categories={options}
+                extras={[{ value: '', label: 'Uncategorized', icon: 'none' }]}
+              />
             </li>
           )
         })}
