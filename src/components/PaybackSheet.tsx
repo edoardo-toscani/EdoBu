@@ -51,7 +51,11 @@ function PaybackSheet({ refund, categories, onDone, onClose }: Props) {
         setCandidates(
           list
             .map((t) => (freed.has(t.id) ? { ...t, paid_back: t.paid_back - freed.get(t.id)! } : t))
-            .sort((a, b) => b.date.localeCompare(a.date)),
+            // From the payback's date backwards (the payments just before it first), later ones last
+            .sort((a, b) => {
+              const after = (t: Transaction) => (t.date > refund.date ? 1 : 0)
+              return after(a) - after(b) || b.date.localeCompare(a.date)
+            }),
         )
         setExisting(links)
         setPicked(links.map((l) => l.other.id))
@@ -175,7 +179,13 @@ function PaybackSheet({ refund, categories, onDone, onClose }: Props) {
             disabled={busy || (picked.length === 0 && existing.length === 0)}
             className={primaryButton}
           >
-            {busy ? 'Saving…' : picked.length === 0 ? 'Unlink' : `Link ${allocation.length} ${allocation.length === 1 ? 'payment' : 'payments'}`}
+            {busy
+              ? 'Saving…'
+              : picked.length === 0
+                ? existing.length
+                  ? 'Unlink'
+                  : 'Pick the payments it covers'
+                : `Link ${allocation.length} ${allocation.length === 1 ? 'payment' : 'payments'}`}
           </button>
         )}
       </div>

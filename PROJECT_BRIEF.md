@@ -39,6 +39,10 @@ Just me, mostly on my **Android phone** (installed as an app), sometimes on a la
 - **G · Goals:** savings goals with optional date (fill automatically from the Savings category, or by hand), subscription price-change and new-subscription alerts.
 - **H · Notifications:** phone push notifications, at most one per scheduled check (≈8:00, 13:00, 20:00), only when something is new: new payments / to review, budget 90% and over, bank access ending, month in review. Each kind can be turned off.
 
+### Paybacks (Dec 2026)
+- Money someone pays me back (family for a doctor's bill or groceries, my partner's half, a shop refund) is **linked** to the payment(s) it covers. The payment then counts only for what I really paid, in its own month and category, and the payback isn't counted as money in.
+- To review suggests matches (same amount, half, most of one payment, or 2–3 related payments adding up); a one-tap link only when exactly one match fits. "Paybacks to link" lists the last 90 days' unlinked ones.
+
 ### Still to do / maybe later
 - Milestone 9, portfolio polish (README with screenshots, fake-data demo, write-up), on hold for now.
 - Maybe: CSV export, cleaner display of raw bank shop names (e.g. "AMAZON* BY0T12NS5").
@@ -66,7 +70,7 @@ Chosen for being free, popular (good for a portfolio) and well supported by Clau
 
 ## 5. Data model
 
-All tables have `user_id` and Row Level Security; cross-table references are composite `(id, user_id)` foreign keys, so a row can only point at my own rows. Schema: `supabase/migrations/0001…0013`, run by hand in the SQL Editor.
+All tables have `user_id` and Row Level Security; cross-table references are composite `(id, user_id)` foreign keys, so a row can only point at my own rows. Schema: `supabase/migrations/0001…0014`, run by hand in the SQL Editor.
 
 | Table | What it holds |
 |---|---|
@@ -80,6 +84,7 @@ All tables have `user_id` and Row Level Security; cross-table references are com
 | `expected_income` | name, amount, day of month, from/until month, category |
 | `savings_goals`, `goal_contributions` | goals and money added/taken out by hand |
 | `bank_connections` | the N26 link: status, access end date, last sync, last error, balance; session details readable only by the server |
+| `paybacks` | links from money paid back to the payment(s) it covers, with how much (saved through `set_paybacks()`, which checks nothing is paid back twice) |
 | `push_subscriptions` | devices with notifications on |
 | `notification_log` | what was sent (server only), so nothing is sent twice |
 

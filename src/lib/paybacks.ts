@@ -11,10 +11,10 @@ import type { Category, Transaction } from './types'
 export type PaybackLink = { expense: Transaction; amount: number }
 
 /** One way a payback could be matched: the payments, how much of each, and why. */
-export type Suggestion = { links: PaybackLink[]; reason: string; score: number }
+export type Suggestion = { links: PaybackLink[]; reason: string; score: number; kind: 'same' | 'half' | 'most' | 'several' }
 
 const LOOK_BACK_DAYS = 75 // a payback covers payments from up to this long before it
-const LOOK_AHEAD_DAYS = 5 // (or paid a few days before the bank books the payment)
+const LOOK_AHEAD_DAYS = 2 // (or paid just before the bank books the payment)
 
 /** Saves the links of one payback, replacing its old ones (empty list = unlink). */
 export async function savePaybackLinks(refundId: string, links: { expenseId: string; amount: number }[]): Promise<string> {
@@ -64,7 +64,10 @@ const daysApart = (a: string, b: string) => Math.abs(new Date(`${a}T12:00:00Z`).
 /**
  * Likely matches for a payback, best first:
  *  - one payment of exactly the same amount, or exactly twice it ("your half")
- *  - two or three payments that add up exactly to it
+ *  - one payment a little more than it (dad paying back €130 of €132: up to 5% more)
+ *  - two or three payments that add up exactly to it, if they belong together
+ *    (same spending group, within two weeks of each other), so numbers that
+ *    happen to add up don't get suggested
  * Payments from the same shop (a shop refund), in the category the payback names
  * ("Shared with partner (received)" -> "Shared with partner") or close in time rank higher.
  */
@@ -96,29 +99,41 @@ export function suggestPaybacks(refund: Transaction, candidates: Transaction[], 
 
   for (const t of pool) {
     const rest = cents(left(t))
-    if (rest === target) found.push({ links: [{ expense: t, amount: target / 100 }], reason: `${label(t)}, same amount`, score: 10 + bonus(t) })
-    else if (rest === target * 2) found.push({ links: [{ expense: t, amount: target / 100 }], reason: `Half of ${label(t)} (${money(rest)})`, score: 8 + bonus(t) })
+    if (rest === target) found.push({ links: [{ expense: t, amount: target / 100 }], reason: `${label(t)}, same amount`, score: 10 + bonus(t), kind: 'same' })
+    else if (rest === target * 2) found.push({ links: [{ expense: t, amount: target / 100 }], reason: `Half of ${label(t)} (${money(rest)})`, score: 8 + bonus(t), kind: 'half' })
+    else if (rest > target && rest - target <= target * 0.05) {
+      // Close: the payback covers most of the payment (the rest I paid myself)
+      found.push({ links: [{ expense: t, amount: target / 100 }], reason: `Most of ${label(t)} (${money(rest)})`, score: 5 + bonus(t), kind: 'most' })
+    }
+  }
+  // Several payments only when they belong together
+  const groupOf = (t: Transaction) => (t.category_id ? (byId.get(t.category_id)?.group_id ?? t.category_id) : 'none')
+  const together = (list: Transaction[]) => {
+    const dates = list.map((t) => new Date(`${t.date}T12:00:00Z`).getTime())
+    return new Set(list.map(groupOf)).size === 1 && !list.some((t) => !t.category_id) && (Math.max(...dates) - Math.min(...dates)) / 86_400_000 <= 14
   }
   for (let i = 0; i < pool.length; i++) {
     for (let j = i + 1; j < pool.length; j++) {
       const a = pool[i]
       const b = pool[j]
       const ab = cents(left(a)) + cents(left(b))
-      if (ab === target) {
+      if (ab === target && together([a, b])) {
         found.push({
           links: [{ expense: a, amount: left(a) }, { expense: b, amount: left(b) }],
           reason: `${label(a)} + ${label(b)}`,
           score: 6 + (bonus(a) + bonus(b)) / 2,
+          kind: 'several',
         })
       }
       if (ab >= target) continue
       for (let k = j + 1; k < Math.min(pool.length, 18); k++) {
         const c = pool[k]
-        if (ab + cents(left(c)) === target) {
+        if (ab + cents(left(c)) === target && together([a, b, c])) {
           found.push({
             links: [{ expense: a, amount: left(a) }, { expense: b, amount: left(b) }, { expense: c, amount: left(c) }],
             reason: `${label(a)} + ${label(b)} + ${label(c)}`,
             score: 4 + (bonus(a) + bonus(b) + bonus(c)) / 3,
+            kind: 'several',
           })
         }
       }
@@ -138,9 +153,11 @@ export function unlinkedPaybacks(incoming: Transaction[], candidates: Transactio
     .flatMap((t) => {
       const type = t.category_id ? byId.get(t.category_id)?.type : undefined
       if (type === 'transfer' || type === 'held') return []
-      const suggestions = suggestPaybacks(t, candidates, categories)
-      // Money in a "paid back" category always asks; other money in only when it matches exactly
-      if (type === 'reimbursement' || suggestions.length > 0) return [{ refund: t, suggestions }]
-      return []
+      const all = suggestPaybacks(t, candidates, categories)
+      // Money in a "paid back" category always asks. Other money in (e.g. family support)
+      // only when one payment matches it exactly or is exactly double ("your half")
+      if (type === 'reimbursement') return [{ refund: t, suggestions: all }]
+      const strong = all.filter((s) => s.kind === 'same' || s.kind === 'half')
+      return strong.length ? [{ refund: t, suggestions: strong }] : []
     })
 }
