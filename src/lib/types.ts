@@ -32,6 +32,8 @@ export type Transaction = {
   note: string | null
   source: 'manual' | 'csv' | 'sync'
   splits: Split[] // empty unless the transaction is split across categories
+  paid_back: number // money out: how much of it someone paid back (see 0014_paybacks.sql)
+  paying_back: number // money in: how much of it is a payback linked to payments
 }
 
 /** One part of a split transaction, e.g. €30 of an Amazon order -> Gifts (see 0005_splits.sql) */

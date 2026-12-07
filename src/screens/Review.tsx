@@ -2,17 +2,23 @@
 // from people). One tap on a category sorts it; "Looks right" keeps the guess;
 // "More" opens the full detail (note, split, edit). Sorted payments teach the
 // memory, so the same shop gets sorted by itself next time.
+// Money in that looks like a payback (dad paying back a doctor's bill, a partner's
+// half) gets "Looks like a payback for…" with one-tap linking, and past paybacks
+// that were never linked are listed at the bottom.
 import { useEffect, useState } from 'react'
-import { CheckIcon, InboxIcon } from '@heroicons/react/24/outline'
+import { CheckIcon, InboxIcon, LinkIcon } from '@heroicons/react/24/outline'
 import CategoryBadge, { IconSvg } from '../components/CategoryBadge'
 import ErrorText from '../components/ErrorText'
+import PaybackSheet from '../components/PaybackSheet'
 import ScreenHeader from '../components/ScreenHeader'
 import { SkeletonRows } from '../components/Skeleton'
-import { focusRing, haptic } from '../components/ui'
+import { focusRing, haptic, secondaryButton } from '../components/ui'
 import { markReviewed } from '../lib/bank'
 import { categoriesFor, categoryColour } from '../lib/categories'
-import { fetchCategoryUsage, fetchToReview } from '../lib/data'
-import { dayLabel, formatTransactionAmount, toISODate } from '../lib/format'
+import { fetchCategoryUsage, fetchRange, fetchToReview } from '../lib/data'
+import { savePaybackLinks, suggestPaybacks, unlinkedPaybacks, type Suggestion } from '../lib/paybacks'
+import { dismissAlert, useDismissedAlerts } from '../lib/subscriptions'
+import { dayLabel, formatMoney, formatTransactionAmount, toISODate } from '../lib/format'
 import { iconFor } from '../lib/icons'
 import type { Category, Transaction } from '../lib/types'
 
@@ -28,17 +34,62 @@ function Review({ categories, version, onOpen, onChanged }: Props) {
   const [usage, setUsage] = useState<Map<string, number>>(new Map())
   const [error, setError] = useState('')
   const [saving, setSaving] = useState('')
+  // For paybacks: recent money in, and the payments it could pay back
+  const [recent, setRecent] = useState<Transaction[] | null>(null)
+  const [linking, setLinking] = useState<Transaction | null>(null) // "Paid back for…" open
+  const dismissed = useDismissedAlerts(version)
+  const [now] = useState(() => Date.now())
 
   useEffect(() => {
     const since = new Date()
     since.setMonth(since.getMonth() - 4)
-    Promise.all([fetchToReview(), fetchCategoryUsage(toISODate(since))])
-      .then(([list, used]) => {
+    const from = new Date()
+    from.setDate(from.getDate() - PAST_PAYBACK_DAYS - 75)
+    const until = new Date()
+    until.setDate(until.getDate() + 1)
+    Promise.all([fetchToReview(), fetchCategoryUsage(toISODate(since)), fetchRange(toISODate(from), toISODate(until))])
+      .then(([list, used, rows]) => {
         setItems(list)
         setUsage(used)
+        setRecent(rows)
       })
       .catch((e: Error) => setError(`Couldn’t load the list: ${e.message}. Check your connection and reload the page.`))
   }, [version])
+
+  const payments = (recent ?? []).filter((t) => t.direction === 'out' && t.amount - t.paid_back > 0.004)
+  const suggestionsFor = (t: Transaction): Suggestion[] => (t.direction === 'in' && recent ? suggestPaybacks(t, payments, categories) : [])
+
+  // Past money in that looks like an unlinked payback (not the ones already in the list above)
+  const pastFrom = toISODate(new Date(now - PAST_PAYBACK_DAYS * 86_400_000))
+  const inList = new Set((items ?? []).map((t) => t.id))
+  const past =
+    recent && dismissed
+      ? unlinkedPaybacks(
+          recent.filter((t) => t.date >= pastFrom && !inList.has(t.id)),
+          payments,
+          categories,
+          dismissed,
+        )
+      : []
+
+  async function link(refund: Transaction, s: Suggestion) {
+    setSaving(refund.id)
+    setError('')
+    const problem = await savePaybackLinks(
+      refund.id,
+      s.links.map((l) => ({ expenseId: l.expense.id, amount: l.amount })),
+    )
+    setSaving('')
+    if (problem) return setError(problem)
+    haptic()
+    onChanged('Linked as a payback')
+  }
+
+  async function notAPayback(refund: Transaction) {
+    const problem = await dismissAlert(`payback|${refund.id}`, dismissed ?? [])
+    if (problem) return setError(problem)
+    onChanged('Kept as money in')
+  }
 
   async function choose(t: Transaction, categoryId: string | null) {
     setSaving(t.id)
@@ -98,6 +149,16 @@ function Review({ categories, version, onOpen, onChanged }: Props) {
                 </span>
               </button>
 
+              {/* Money in: maybe it pays back something I paid */}
+              {t.direction === 'in' && (
+                <PaybackHint
+                  suggestions={suggestionsFor(t)}
+                  busy={busy}
+                  onLink={(s) => link(t, s)}
+                  onChoose={() => setLinking(t)}
+                />
+              )}
+
               {guess && (
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate text-[13px] text-muted">
@@ -142,6 +203,109 @@ function Review({ categories, version, onOpen, onChanged }: Props) {
           )
         })}
       </ul>
+
+      {/* Past paybacks never linked (e.g. a partner's half, a shop refund) */}
+      {past.length > 0 && (
+        <section className="flex flex-col gap-2.5">
+          <div className="px-1">
+            <h2 className="text-base font-semibold">Paybacks to link</h2>
+            <p className="text-[13px] text-muted">
+              Money that came back for something you paid. Linked, it counts against that payment instead of as income.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-2.5">
+            {past.map(({ refund, suggestions }) => (
+              <li key={refund.id} className={`card flex flex-col gap-3 p-4 ${saving === refund.id ? 'opacity-60' : ''}`}>
+                <button onClick={() => onOpen(refund)} className={`press flex items-start gap-3 rounded-[14px] text-left ${focusRing}`}>
+                  <CategoryBadge category={categories.find((c) => c.id === refund.category_id)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{refund.merchant ?? refund.note ?? 'Money in'}</span>
+                    <span className="block text-[13px] text-muted">{dayLabel(refund.date)}</span>
+                  </span>
+                  <span className="money shrink-0 text-[15px] font-semibold text-positive">
+                    {formatTransactionAmount(refund.amount - refund.paying_back, 'in')}
+                  </span>
+                </button>
+                <PaybackHint
+                  suggestions={suggestions}
+                  busy={saving === refund.id}
+                  onLink={(s) => link(refund, s)}
+                  onChoose={() => setLinking(refund)}
+                  onNotPayback={() => notAPayback(refund)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {linking && (
+        <PaybackSheet
+          key={linking.id}
+          refund={linking}
+          categories={categories}
+          onDone={(message) => {
+            setLinking(null)
+            onChanged(message)
+          }}
+          onClose={() => setLinking(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+const PAST_PAYBACK_DAYS = 90 // how far back to look for paybacks never linked
+
+/**
+ * "Looks like a payback for Doctor + Pharmacy" with one-tap Link, but only when exactly
+ * one set of payments matches; with several, it asks me to choose (no wrong guesses).
+ */
+function PaybackHint({
+  suggestions,
+  busy,
+  onLink,
+  onChoose,
+  onNotPayback,
+}: {
+  suggestions: Suggestion[]
+  busy: boolean
+  onLink: (s: Suggestion) => void
+  onChoose: () => void
+  onNotPayback?: () => void
+}) {
+  const suggestion = suggestions.length === 1 ? suggestions[0] : undefined
+  return (
+    <div className="flex flex-col gap-2 rounded-[14px] bg-accent/10 p-3">
+      {suggestions.length > 1 ? (
+        <p className="flex items-center gap-2 text-[13px]">
+          <LinkIcon className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          This could pay back {suggestions.length} different sets of payments. Choose which.
+        </p>
+      ) : suggestion ? (
+        <div className="flex items-center gap-2">
+          <LinkIcon className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-[13px]">
+            Looks like a payback for <span className="font-semibold">{suggestion.reason}</span>
+            <span className="text-muted"> · {suggestion.links.map((l) => formatMoney(l.amount)).join(' + ')}</span>
+          </p>
+          <button onClick={() => onLink(suggestion)} disabled={busy} className={`${secondaryButton} px-3! py-1.5! text-[13px]`}>
+            Link
+          </button>
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted">Did someone pay you back for something?</p>
+      )}
+      <div className="flex gap-3">
+        <button onClick={onChoose} className={`rounded text-[13px] font-semibold text-accent ${focusRing}`}>
+          {suggestions.length > 1 ? 'Choose…' : suggestion ? 'Something else…' : 'Paid back for…'}
+        </button>
+        {onNotPayback && (
+          <button onClick={onNotPayback} className={`rounded text-[13px] font-medium text-muted ${focusRing}`}>
+            Not a payback
+          </button>
+        )}
+      </div>
     </div>
   )
 }

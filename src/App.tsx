@@ -9,6 +9,7 @@ import SideMenu from './components/SideMenu'
 import Sheet from './components/Sheet'
 import TransactionDetail from './components/TransactionDetail'
 import TransactionForm from './components/TransactionForm'
+import PaybackSheet from './components/PaybackSheet'
 import { useAppLock } from './lib/appLock'
 import { describe, finishConnect, syncOnce, useAutoSync, type SyncResult } from './lib/bank'
 import { budgetWarning } from './lib/budgets'
@@ -77,6 +78,7 @@ function LoggedIn({ email }: { email: string }) {
   const [loadError, setLoadError] = useState('')
   const [viewing, setViewing] = useState<Transaction | null>(null) // transaction detail open
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null) // what the edit panel shows
+  const [payingBack, setPayingBack] = useState<Transaction | null>(null) // "Paid back for…" open
   const [version, setVersion] = useState(0) // goes up after each change so lists reload
   const [toast, setToast] = useState('') // short confirmation, e.g. "Saved"
   const [ruleOffer, setRuleOffer] = useState<RuleOfferInfo | null>(null) // "Always put X in Y?"
@@ -275,6 +277,10 @@ function LoggedIn({ email }: { email: string }) {
             setViewing(null)
             setEditing(t)
           }}
+          onPayback={(t) => {
+            setViewing(null)
+            setPayingBack(t)
+          }}
           onClose={closeDetail}
         />
       )}
@@ -287,6 +293,20 @@ function LoggedIn({ email }: { email: string }) {
             onDone={handleDone}
           />
         </Sheet>
+      )}
+
+      {payingBack && (
+        <PaybackSheet
+          key={payingBack.id}
+          refund={payingBack}
+          categories={categories}
+          onDone={(message) => {
+            setPayingBack(null)
+            setVersion((v) => v + 1)
+            setToast(message)
+          }}
+          onClose={() => setPayingBack(null)}
+        />
       )}
 
       {ruleOffer && (

@@ -8,7 +8,7 @@ import TransactionList from '../components/TransactionList'
 import { fieldClass, focusRing } from '../components/ui'
 import { TYPE_LABELS } from '../lib/categories'
 import { useRangeTransactions } from '../lib/data'
-import { categoryIdsOf } from '../lib/splits'
+import { categoryIdsOf, netAmount } from '../lib/splits'
 import { currentMonth, formatMoney, monthLabel, monthRange, shiftMonth } from '../lib/format'
 import type { Category, CategoryType, Transaction } from '../lib/types'
 
@@ -43,7 +43,7 @@ function Transactions({ categories, version, onOpen }: Props) {
 
   const filtering = query !== '' || categoryFilter !== ALL
   const sum = (direction: 'in' | 'out') =>
-    visible.filter((t) => t.direction === direction).reduce((acc, t) => acc + Math.round(t.amount * 100), 0) / 100
+    visible.filter((t) => t.direction === direction).reduce((acc, t) => acc + Math.round(netAmount(t) * 100), 0) / 100 // paybacks net out
   const where = scope === 'all' ? 'all time' : monthLabel(month)
   const types = Object.keys(TYPE_LABELS) as CategoryType[]
 

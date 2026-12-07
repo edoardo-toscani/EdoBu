@@ -546,7 +546,7 @@ async function budgetNotes(db: Db, userId: string, month: string): Promise<Note[
   next.setUTCMonth(next.getUTCMonth() + 1)
   const { data: rows } = await db
     .from('transactions')
-    .select('amount, direction, category_id, transaction_splits(category_id, amount)')
+    .select('amount, direction, category_id, transaction_splits(category_id, amount), paid_back:paybacks!paybacks_expense_fk(amount)')
     .eq('user_id', userId)
     .gte('date', start)
     .lt('date', next.toISOString().slice(0, 10))
@@ -555,11 +555,15 @@ async function budgetNotes(db: Db, userId: string, month: string): Promise<Note[
   const entries: { amount: number; category_id: string | null }[] = []
   for (const t of rows ?? []) {
     if (t.direction !== 'out') continue
+    // Only what I really paid: minus what someone paid back (same rule as the app)
+    const paidBack = ((t.paid_back as { amount: number }[]) ?? []).reduce((sum, p) => sum + Number(p.amount), 0)
+    const share = Math.max(0, (Number(t.amount) - paidBack) / Number(t.amount))
+    if (share === 0) continue
     const parts = (t.transaction_splits as { category_id: string | null; amount: number }[]) ?? []
     for (const e of parts.length ? parts : [{ category_id: t.category_id as string | null, amount: t.amount as number }]) {
       const type = e.category_id ? byId.get(e.category_id)?.type : undefined
       if (type === 'transfer' || type === 'held') continue
-      entries.push({ amount: Number(e.amount), category_id: e.category_id })
+      entries.push({ amount: Number(e.amount) * share, category_id: e.category_id })
     }
   }
   const notes: Note[] = []

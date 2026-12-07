@@ -5,17 +5,22 @@ import { supabase } from './supabase'
 import type { Month, Transaction } from './types'
 
 // transaction_splits(...) brings each transaction's parts along in the same request
-const COLUMNS =
-  'id, date, amount, direction, description, merchant, category_id, note, source, transaction_splits(id, category_id, amount, note)'
+// paybacks: what was paid back of a payment, and what part of money in is a payback
+const COLUMNS: string =
+  'id, date, amount, direction, description, merchant, category_id, note, source, transaction_splits(id, category_id, amount, note), ' +
+  'paid_back:paybacks!paybacks_expense_fk(amount), paying_back:paybacks!paybacks_refund_fk(amount)'
 
 /** Turns a database row into a Transaction: numbers as numbers, parts under `splits`. */
-function toTransaction(row: Record<string, unknown>): Transaction {
-  const { transaction_splits, ...rest } = row
+export function toTransaction(row: Record<string, unknown>): Transaction {
+  const { transaction_splits, paid_back, paying_back, ...rest } = row
   const parts = (transaction_splits ?? []) as Record<string, unknown>[]
+  const total = (links: unknown) => ((links ?? []) as { amount: unknown }[]).reduce((sum, l) => sum + Math.round(Number(l.amount) * 100), 0) / 100
   return {
     ...rest,
     amount: Number(row.amount), // Postgres "numeric" can arrive as text
     splits: parts.map((s) => ({ ...s, amount: Number(s.amount) })),
+    paid_back: total(paid_back),
+    paying_back: total(paying_back),
   } as Transaction
 }
 
@@ -70,7 +75,7 @@ async function fetchRangeRows(start: string, end: string) {
       .order('id') // a fixed order, so pages never overlap or skip rows
       .range(from, from + PAGE_SIZE - 1)
     if (error) return { data: null, error }
-    all.push(...data)
+    all.push(...(data as unknown as Record<string, unknown>[]))
     if (data.length < PAGE_SIZE) return { data: all, error: null } // last page
   }
 }
@@ -102,7 +107,7 @@ export async function fetchMerchantHistory(merchant: string): Promise<Transactio
     .order('date', { ascending: false })
     .limit(500)
   if (error) throw new Error(error.message)
-  return (data as Record<string, unknown>[]).map(toTransaction)
+  return (data as unknown as Record<string, unknown>[]).map(toTransaction)
 }
 
 /** Payments the bank sync flagged "to review", newest first. */
@@ -114,7 +119,7 @@ export async function fetchToReview(): Promise<Transaction[]> {
     .order('date', { ascending: false })
     .limit(200)
   if (error) throw new Error(error.message)
-  return (data as Record<string, unknown>[]).map(toTransaction)
+  return (data as unknown as Record<string, unknown>[]).map(toTransaction)
 }
 
 /** How often each category was used since `start` (to put the usual ones first). */

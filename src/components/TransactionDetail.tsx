@@ -3,19 +3,22 @@
 // Edit opens the form; tapping a past visit opens that one instead.
 import { useEffect, useState } from 'react'
 import { fetchMerchantHistory } from '../lib/data'
+import { fetchLinks } from '../lib/paybacks'
+import { netAmount } from '../lib/splits'
 import { formatMoney, formatTransactionAmount } from '../lib/format'
 import { fromISODate } from '../lib/period'
 import type { Category, Transaction } from '../lib/types'
 import CategoryBadge from './CategoryBadge'
 import { SkeletonRows } from './Skeleton'
 import Sheet from './Sheet'
-import { primaryButton, rowButton } from './ui'
+import { primaryButton, rowButton, secondaryButton } from './ui'
 
 type Props = {
   transaction: Transaction
   categories: Category[]
   onEdit: (t: Transaction) => void
   onOpen: (t: Transaction) => void // open another transaction (from the shop history)
+  onPayback: (t: Transaction) => void // money in: "Paid back for…"
   onClose: () => void
 }
 
@@ -23,7 +26,7 @@ const longDate = (iso: string) =>
   fromISODate(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = (iso: string) => fromISODate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })
 
-function TransactionDetail({ transaction: t, categories, onEdit, onOpen, onClose }: Props) {
+function TransactionDetail({ transaction: t, categories, onEdit, onOpen, onPayback, onClose }: Props) {
   const byId = new Map(categories.map((c) => [c.id, c]))
   const category = t.category_id ? byId.get(t.category_id) : undefined
   const isSplit = t.splits.length > 0
@@ -44,6 +47,20 @@ function TransactionDetail({ transaction: t, categories, onEdit, onOpen, onClose
       cancelled = true
     }
   }, [t.merchant])
+
+  // Paybacks linked to this one (the payments it pays back, or who paid it back)
+  const [links, setLinks] = useState<{ other: Transaction; amount: number }[] | null>(null)
+  const hasLinks = (t.direction === 'out' ? t.paid_back : t.paying_back) > 0
+  useEffect(() => {
+    if (!hasLinks) return
+    let cancelled = false
+    fetchLinks(t)
+      .then((list) => !cancelled && setLinks(list))
+      .catch(() => !cancelled && setLinks([]))
+    return () => {
+      cancelled = true
+    }
+  }, [t, hasLinks])
 
   const spentThere = (history ?? []).filter((h) => h.direction === 'out')
   const totalCents = spentThere.reduce((sum, h) => sum + Math.round(h.amount * 100), 0)
@@ -96,6 +113,37 @@ function TransactionDetail({ transaction: t, categories, onEdit, onOpen, onClose
             </div>
           )}
         </section>
+
+        {/* Paybacks */}
+        {hasLinks && (
+          <section className="card flex flex-col gap-2 p-4">
+            <h3 className="text-sm font-semibold text-positive">
+              {t.direction === 'out'
+                ? `${formatMoney(t.paid_back)} paid back · you paid ${formatMoney(netAmount(t))}`
+                : `Pays back ${formatMoney(t.paying_back)}${netAmount(t) > 0 ? ` · ${formatMoney(netAmount(t))} counts as money in` : ''}`}
+            </h3>
+            {links === null ? (
+              <SkeletonRows count={1} />
+            ) : (
+              <ul className="-mb-1 divide-y divide-line">
+                {links.map((l) => (
+                  <li key={l.other.id}>
+                    <button onClick={() => onOpen(l.other)} className={rowButton}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{l.other.note || l.other.merchant || 'Transaction'}</span>
+                        <span className="block text-xs text-muted">{shortDate(l.other.date)}</span>
+                      </span>
+                      <span className="money text-sm font-semibold">{formatMoney(l.amount)}</span>
+                      <span className="text-muted" aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         {/* What the bank wrote, and my note */}
         {(showDescription || showNote) && (
@@ -161,6 +209,11 @@ function TransactionDetail({ transaction: t, categories, onEdit, onOpen, onClose
           </section>
         )}
 
+        {t.direction === 'in' && (
+          <button onClick={() => onPayback(t)} className={secondaryButton}>
+            {t.paying_back > 0 ? 'Change what it pays back' : 'Paid back for…'}
+          </button>
+        )}
         <button onClick={() => onEdit(t)} className={primaryButton}>
           Edit
         </button>

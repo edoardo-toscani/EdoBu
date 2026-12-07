@@ -19,22 +19,38 @@ export async function saveSplits(transactionId: string, parts: SplitPart[]): Pro
 }
 
 /**
- * For adding things up: a split transaction becomes one entry per part (same date
- * and direction, the part's amount and category). Others stay as they are.
+ * What a transaction really counts for: a payment minus what was paid back of it;
+ * money in minus the part that is a payback (that part isn't income).
+ */
+export function netAmount(t: Transaction): number {
+  const covered = t.direction === 'out' ? (t.paid_back ?? 0) : (t.paying_back ?? 0)
+  return Math.max(0, Math.round((t.amount - covered) * 100) / 100)
+}
+
+/**
+ * For adding things up (every total, chart and insight goes through here):
+ *  - paybacks count: a payment counts only for what I really paid, and a payback
+ *    isn't money in; fully paid back (or fully a payback) means it doesn't count at all
+ *  - a split transaction becomes one entry per part (same date and direction, the
+ *    part's share and category). Others stay as they are.
  */
 export function expandSplits(rows: Transaction[]): Transaction[] {
-  return rows.flatMap((t) =>
-    t.splits.length === 0
-      ? [t]
+  return rows.flatMap((t) => {
+    const net = netAmount(t)
+    if (net === 0) return []
+    const share = net / t.amount // 1 when nothing was paid back
+    const cents = (amount: number) => Math.round(amount * share * 100) / 100
+    return t.splits.length === 0
+      ? [share === 1 ? t : { ...t, amount: net }]
       : t.splits.map((s) => ({
           ...t,
           id: `${t.id}:${s.id}`, // "transaction id:part id"; originalId() gets the transaction back
-          amount: s.amount,
+          amount: cents(s.amount),
           category_id: s.category_id,
           note: s.note ?? t.note, // a part's own note, e.g. "Gift for a friend"
           splits: [],
-        })),
-  )
+        }))
+  })
 }
 
 /** The transaction an entry comes from (split parts have ids like "transaction:part"). */
