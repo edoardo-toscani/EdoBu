@@ -88,12 +88,14 @@ function PaybackSheet({ refund, categories, onDone, onClose }: Props) {
   return (
     <Sheet title="Paid back for…" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <div className="hero-card px-5 py-4">
-          <p className="text-[13px] text-white/75">
-            {who} · {dayLabel(refund.date)}
-          </p>
-          <p className="mt-1 text-3xl font-bold tracking-tight">{formatMoney(refund.amount, '+')}</p>
-          <p className="mt-1 text-[13px] text-white/75">Which payments does this pay back? They’ll count only for what you really paid.</p>
+        <div className="hero-card flex items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] text-white/75">
+              {who} · {dayLabel(refund.date)}
+            </p>
+            <p className="text-[13px] text-white/75">Which payments does this pay back?</p>
+          </div>
+          <p className="shrink-0 text-2xl font-bold tracking-tight">{formatMoney(refund.amount, '+')}</p>
         </div>
 
         {!candidates && !error && <SkeletonRows count={4} />}
@@ -128,7 +130,7 @@ function PaybackSheet({ refund, categories, onDone, onClose }: Props) {
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">{suggestions.length ? 'Or pick the payments' : 'Pick the payments'}</h3>
             {candidates.length === 0 && <p className="text-[13px] text-muted">No payments in the 2½ months before this one.</p>}
-            <ul className="max-h-[42vh] divide-y divide-line overflow-y-auto rounded-[16px] bg-raised/50 px-3">
+            <ul className="divide-y divide-line rounded-[16px] bg-raised/50 px-3">
               {candidates.map((t) => {
                 const on = picked.includes(t.id)
                 const category = t.category_id ? byId.get(t.category_id) : undefined
@@ -161,33 +163,43 @@ function PaybackSheet({ refund, categories, onDone, onClose }: Props) {
                 )
               })}
             </ul>
-            <p className="text-[13px] text-muted" aria-live="polite">
-              {picked.length === 0
-                ? 'Tick the payments this money covers.'
-                : linkedCents < total
-                  ? `${formatMoney(linkedCents / 100)} of ${formatMoney(total / 100)} linked. The other ${formatMoney((total - linkedCents) / 100)} stays money in.`
-                  : `All ${formatMoney(total / 100)} linked.`}
-            </p>
           </section>
         )}
 
-        {error && <ErrorText>{error}</ErrorText>}
-
+        {/* Always visible at the bottom: what's ticked so far, and the button to save it */}
         {candidates && (
-          <button
-            onClick={() => save(allocation, allocation.length ? 'Linked as a payback' : 'Unlinked')}
-            disabled={busy || (picked.length === 0 && existing.length === 0)}
-            className={primaryButton}
-          >
-            {busy
-              ? 'Saving…'
-              : picked.length === 0
-                ? existing.length
-                  ? 'Unlink'
-                  : 'Pick the payments it covers'
-                : `Link ${allocation.length} ${allocation.length === 1 ? 'payment' : 'payments'}`}
-          </button>
+          <div className="sticky bottom-[calc(-1.5rem-env(safe-area-inset-bottom))] -mx-[18px] -mb-[calc(1.5rem+env(safe-area-inset-bottom))] flex flex-col gap-2 border-t border-line bg-[#0e1528]/95 px-[18px] pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
+            {error && <ErrorText>{error}</ErrorText>}
+            <p className="text-[13px] text-muted" aria-live="polite">
+              {picked.length === 0 ? (
+                'Tick the payments this money covers.'
+              ) : linkedCents < total ? (
+                <>
+                  <span className="font-semibold text-fg">
+                    {formatMoney(linkedCents / 100)} of {formatMoney(total / 100)}
+                  </span>{' '}
+                  linked · the other {formatMoney((total - linkedCents) / 100)} stays money in
+                </>
+              ) : (
+                <span className="font-semibold text-positive">All {formatMoney(total / 100)} linked ✓</span>
+              )}
+            </p>
+            <button
+              onClick={() => save(allocation, allocation.length ? 'Linked as a payback' : 'Unlinked')}
+              disabled={busy || (picked.length === 0 && existing.length === 0)}
+              className={primaryButton}
+            >
+              {busy
+                ? 'Saving…'
+                : picked.length === 0
+                  ? existing.length
+                    ? 'Unlink'
+                    : 'Pick the payments it covers'
+                  : `Link ${allocation.length} ${allocation.length === 1 ? 'payment' : 'payments'}`}
+            </button>
+          </div>
         )}
+        {!candidates && error && <ErrorText>{error}</ErrorText>}
       </div>
     </Sheet>
   )
